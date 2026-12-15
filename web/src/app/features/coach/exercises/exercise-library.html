@@ -1,0 +1,71 @@
+<header class="head">
+  <h2>Exercises</h2>
+  <button mat-flat-button type="button" [disabled]="editing() !== null" (click)="editing.set('new')">
+    New exercise
+  </button>
+</header>
+
+@if (editing() === 'new') {
+  <section class="editor" aria-label="New exercise">
+    <app-exercise-form (saved)="saved()" (cancelled)="editing.set(null)" />
+  </section>
+}
+
+<mat-form-field class="search">
+  <mat-label>Search exercises</mat-label>
+  <input #box matInput type="search" autocomplete="off" (input)="search(box.value)" />
+</mat-form-field>
+
+@if (deleteFailed()) {
+  <p class="failure" role="alert">The exercise was not deleted. It may already be gone.</p>
+}
+
+@if (exercises.error()) {
+  <p class="failure" role="alert">The exercises did not load. Reload the page to try again.</p>
+} @else if (exercises.hasValue()) {
+  @let items = exercises.value();
+  @if (items.length === 0) {
+    <p class="empty">
+      @if (query()) {
+        No exercise matches “{{ query() }}”.
+      } @else {
+        The library is empty. Create your first exercise.
+      }
+    </p>
+  } @else {
+    <ul class="list">
+      @for (exercise of items; track exercise.id) {
+        <li class="row">
+          @if (editing() === exercise) {
+            <app-exercise-form [exercise]="exercise" (saved)="saved()" (cancelled)="editing.set(null)" />
+          } @else {
+            <div class="summary">
+              <span class="name">{{ exercise.name }}</span>
+              <span class="type">{{ typeLabels[exercise.type] }}</span>
+            </div>
+            @if (exercise.shared) {
+              <span class="shared">Shared, read-only</span>
+            } @else if (confirmingDelete() === exercise) {
+              <div class="actions" role="group" [attr.aria-label]="'Delete ' + exercise.name">
+                <span>Delete {{ exercise.name }}?</span>
+                <button mat-flat-button type="button" (click)="delete(exercise)">Delete</button>
+                <button mat-button type="button" (click)="confirmingDelete.set(null)">Keep</button>
+              </div>
+            } @else {
+              <div class="actions">
+                <button mat-button type="button" [attr.aria-label]="'Edit ' + exercise.name" (click)="editing.set(exercise)">
+                  Edit
+                </button>
+                <button mat-button type="button" [attr.aria-label]="'Delete ' + exercise.name" (click)="askToDelete(exercise)">
+                  Delete
+                </button>
+              </div>
+            }
+          }
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  <p class="empty">Loading exercises…</p>
+}
