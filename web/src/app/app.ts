@@ -1,24 +1,16 @@
-import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-
-export type ApiStatus = 'checking' | 'up' | 'down';
+import { Component } from '@angular/core';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { RouterLink, RouterOutlet } from '@angular/router';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [MatToolbarModule, RouterLink, RouterOutlet],
   selector: 'app-root',
   styleUrl: './app.scss',
-  templateUrl: './app.html',
+  template: `
+    <mat-toolbar>
+      <a routerLink="/">spotter</a>
+    </mat-toolbar>
+    <main><router-outlet /></main>
+  `,
 })
-export class App {
-  protected readonly apiStatus = signal<ApiStatus>('checking');
-
-  constructor() {
-    inject(HttpClient)
-      .get<{ status: string }>('/actuator/health')
-      .subscribe({
-        next: (health) => this.apiStatus.set(health.status === 'UP' ? 'up' : 'down'),
-        error: () => this.apiStatus.set('down'),
-      });
-  }
-}
+export class App {}
