@@ -37,6 +37,12 @@ class EstimatedMaxTests {
 	}
 
 	@Test
+	void aSetWithoutLoadGivesNoEstimate() {
+		assertThat(EstimatedMax.of(BigDecimal.ZERO, 8)).isEmpty();
+		assertThat(EstimatedMax.replacing(NO_MAX, BigDecimal.ZERO, 8)).isEmpty();
+	}
+
+	@Test
 	void anEstimateBecomesTheMaxWhenThereIsNone() {
 		assertThat(EstimatedMax.replacing(NO_MAX, new BigDecimal("100"), 5)).contains(new BigDecimal("116.67"));
 	}
