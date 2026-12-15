@@ -2,7 +2,7 @@
 
 How spotter is laid out and which boundaries hold. The reasons are in `docs/DECISIONS.md`.
 
-**Milestone 2 is under way.** The six module packages exist. `identity` holds coach and athlete sign-up, sign-in, `GET /api/v1/me`, coach profiles and settings, and the directory, and exposes `Coaches`; `exercises` serves the library and exposes `ExerciseCatalog`; `journal` keeps athletes' maxes (R4) and exposes `Maxes`; `programs` holds drafts and frozen versions (D6, D7); the others are empty. The shared kernel holds security, errors and API docs. Each boundary says when it is built.
+**Milestone 2 is under way.** The six module packages exist. `identity` holds coach and athlete sign-up, sign-in, `GET /api/v1/me`, coach profiles and settings, the directory and subscriptions, exposes `Coaches` and `Roster`, and publishes `SubscriptionStarted` and `SubscriptionEnded`; `exercises` serves the library and exposes `ExerciseCatalog`; `journal` keeps athletes' maxes (R4) and exposes `Maxes`; `programs` holds drafts and frozen versions (D6, D7); the others are empty. The shared kernel holds security, errors and API docs. Each boundary says when it is built.
 
 ## Layout
 
