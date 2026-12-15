@@ -29,6 +29,12 @@ class AuthController {
 		return new TokenResponse(accounts.signUpCoach(request.email(), request.password(), request.name()));
 	}
 
+	@PostMapping("/athletes")
+	@ResponseStatus(HttpStatus.CREATED)
+	TokenResponse signUpAthlete(@Valid @RequestBody SignUpRequest request) {
+		return new TokenResponse(accounts.signUpAthlete(request.email(), request.password(), request.name()));
+	}
+
 	@PostMapping("/sign-in")
 	TokenResponse signIn(@Valid @RequestBody SignInRequest request) {
 		return new TokenResponse(accounts.signIn(request.email(), request.password()));
