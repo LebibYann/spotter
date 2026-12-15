@@ -47,6 +47,10 @@ class ProgramVersion {
 		this.content = program.draft();
 	}
 
+	UUID programId() {
+		return programId;
+	}
+
 	int number() {
 		return number;
 	}

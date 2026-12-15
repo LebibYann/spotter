@@ -15,6 +15,8 @@ interface ProgramVersionRepository extends Repository<ProgramVersion, UUID> {
 
 	Optional<ProgramVersion> findByProgramIdAndNumber(UUID programId, int number);
 
+	Optional<ProgramVersion> findFirstByProgramIdOrderByNumberDesc(UUID programId);
+
 	Optional<ProgramVersion> findByProgramIdAndDraftRevision(UUID programId, long draftRevision);
 
 	@Query("select coalesce(max(v.number), 0) from ProgramVersion v where v.programId = :programId")
