@@ -30,6 +30,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/spotter
       SPRING_DATASOURCE_USERNAME: spotter
       SPRING_DATASOURCE_PASSWORD: spotter
+      SPOTTER_JWT_SECRET: local-only-secret-for-compose-0123456789
     ports: ["8080:8080"]
     depends_on:
       db: { condition: service_healthy }
