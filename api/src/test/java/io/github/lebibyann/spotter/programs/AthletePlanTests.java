@@ -13,6 +13,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -21,6 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 
@@ -42,6 +46,9 @@ class AthletePlanTests {
 
 	@Autowired
 	private JdbcClient jdbc;
+
+	@Autowired
+	private TransactionTemplate transactions;
 
 	@Test
 	void assigningCopiesTheLatestVersionIntoEachAthletesPlan() {
@@ -157,7 +164,7 @@ class AthletePlanTests {
 		// Week 1 falls on 3 days ago and today, week 2 on days 4 and 7 from today.
 		assign(coach, program, TODAY.minusDays(3), athlete);
 		var planned = sessions(get(athlete.client(), "/api/v1/athlete/plan"));
-		// Logging (#13) and hand edits (#29) arrive with their own issues; they set these columns.
+		// Logging (#13) arrives with its own issue and sets logged_at; edited_at is set here the same way.
 		mark(planned.get(2), "logged_at");
 		mark(planned.get(3), "edited_at");
 
@@ -246,6 +253,173 @@ class AthletePlanTests {
 			.isEqualTo(HttpStatus.NOT_FOUND);
 		assertThat(get(nextDoor.client(), "/api/v1/athletes/" + UUID.randomUUID() + "/plan").getStatusCode())
 			.isEqualTo(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void aCoachEditsOneAthletesSessionAndANewVersionLeavesItEditedAndFlagged() {
+		var coach = coach();
+		var riley = athleteOf(coach);
+		var casey = athleteOf(coach);
+		var program = publishedProgram(coach, 2, 2);
+		assign(coach, program, TODAY, riley, casey);
+		var target = sessions(get(riley.client(), "/api/v1/athlete/plan")).get(1);
+		var caseyBefore = sessions(get(casey.client(), "/api/v1/athlete/plan"));
+
+		var edited = editSession(coach, riley, target, 333);
+
+		assertThat(edited.getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(edited.getBody().get("editedByHand").asBoolean()).isTrue();
+		assertThat(load(edited.getBody())).isEqualByComparingTo("333");
+		assertThat(sessions(get(casey.client(), "/api/v1/athlete/plan"))).isEqualTo(caseyBefore);
+		assertThat(get(coach.client(), "/api/v1/programs/" + program + "/versions/1").getBody().get("weeks").get(0)
+			.get("sessions").get(1).get("exercises").get(0).get("loadValue").decimalValue()).isEqualByComparingTo("112");
+		assertThat(coachPlan(coach, riley).get("outdatedEdits")).isEmpty();
+
+		publish(coach, program, weeks(2, 2, 900));
+
+		var plan = sessions(get(riley.client(), "/api/v1/athlete/plan"));
+		assertThat(plan).extracting(s -> s.get("version").asInt(), this::load, s -> s.get("editedByHand").asBoolean())
+			.containsExactly(tuple(2, new BigDecimal("911.00"), false), tuple(1, new BigDecimal("333.00"), true),
+				tuple(2, new BigDecimal("921.00"), false), tuple(2, new BigDecimal("922.00"), false));
+		assertThat(coachPlan(coach, riley).get("outdatedEdits")).extracting(JsonNode::asString)
+			.containsExactly(target.get("id").asString());
+		assertThat(sessions(get(casey.client(), "/api/v1/athlete/plan"))).extracting(this::load)
+			.containsExactly(new BigDecimal("911.00"), new BigDecimal("912.00"), new BigDecimal("921.00"),
+				new BigDecimal("922.00"));
+
+		// Editing again is an edit against the latest version: the coach has seen it.
+		var again = editSession(coach, riley, target, 444);
+
+		assertThat(again.getBody().get("version").asInt()).isEqualTo(2);
+		assertThat(load(again.getBody())).isEqualByComparingTo("444");
+		assertThat(coachPlan(coach, riley).get("outdatedEdits")).isEmpty();
+	}
+
+	@Test
+	void droppingTheEditMakesTheSessionFollowTheLatestVersionAgain() {
+		var coach = coach();
+		var athlete = athleteOf(coach);
+		var program = publishedProgram(coach, 2, 2);
+		assign(coach, program, TODAY, athlete);
+		var target = sessions(get(athlete.client(), "/api/v1/athlete/plan")).get(2);
+		editSession(coach, athlete, target, 333);
+		publish(coach, program, weeks(2, 2, 900));
+
+		var dropped = dropEdit(coach, athlete, target);
+
+		assertThat(dropped.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+		var session = sessions(get(athlete.client(), "/api/v1/athlete/plan")).get(2);
+		assertThat(session.get("id")).isEqualTo(target.get("id"));
+		assertThat(session.get("version").asInt()).isEqualTo(2);
+		assertThat(load(session)).isEqualByComparingTo("921");
+		assertThat(session.get("editedByHand").asBoolean()).isFalse();
+		assertThat(coachPlan(coach, athlete).get("outdatedEdits")).isEmpty();
+
+		publish(coach, program, weeks(2, 2, 500));
+
+		assertThat(load(sessions(get(athlete.client(), "/api/v1/athlete/plan")).get(2))).isEqualByComparingTo("521");
+	}
+
+	@Test
+	void droppingTheEditOfASessionTheLatestVersionNoLongerPlansRemovesIt() {
+		var coach = coach();
+		var athlete = athleteOf(coach);
+		var program = publishedProgram(coach, 2, 2);
+		assign(coach, program, TODAY, athlete);
+		var target = sessions(get(athlete.client(), "/api/v1/athlete/plan")).get(3);
+		editSession(coach, athlete, target, 333);
+		publish(coach, program, weeks(1, 2, 900));
+		assertThat(sessions(get(athlete.client(), "/api/v1/athlete/plan"))).hasSize(3);
+
+		assertThat(dropEdit(coach, athlete, target).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+
+		assertThat(sessions(get(athlete.client(), "/api/v1/athlete/plan"))).extracting(this::load)
+			.containsExactly(new BigDecimal("911.00"), new BigDecimal("912.00"));
+	}
+
+	@Test
+	void aLoggedSessionCannotBeEditedNorReverted() {
+		var coach = coach();
+		var athlete = athleteOf(coach);
+		assign(coach, publishedProgram(coach, 1, 2), TODAY, athlete);
+		var plan = sessions(get(athlete.client(), "/api/v1/athlete/plan"));
+		editSession(coach, athlete, plan.get(1), 333);
+		mark(plan.get(0), "logged_at");
+		mark(plan.get(1), "logged_at");
+		var before = sessions(get(athlete.client(), "/api/v1/athlete/plan"));
+
+		assertProblem(editSession(coach, athlete, plan.get(0), 444), HttpStatus.CONFLICT);
+		assertProblem(dropEdit(coach, athlete, plan.get(1)), HttpStatus.CONFLICT);
+
+		assertThat(sessions(get(athlete.client(), "/api/v1/athlete/plan"))).isEqualTo(before);
+	}
+
+	@Test
+	void anEditWaitsForTheAthleteLoggingTheSameSessionAndThenAnswers409() throws Exception {
+		var coach = coach();
+		var athlete = athleteOf(coach);
+		assign(coach, publishedProgram(coach, 1, 1), TODAY, athlete);
+		var target = sessions(get(athlete.client(), "/api/v1/athlete/plan")).getFirst();
+		var id = UUID.fromString(target.get("id").asString());
+
+		var edit = new AtomicReference<CompletableFuture<ResponseEntity<JsonNode>>>();
+		transactions.executeWithoutResult(logging -> {
+			// The athlete's logging holds the row until it commits.
+			jdbc.sql("update athlete_plan_session set logged_at = now() where id = :id").param("id", id).update();
+			edit.set(CompletableFuture.supplyAsync(() -> editSession(coach, athlete, target, 444)));
+			awaitAWaitingLock();
+		});
+
+		assertProblem(edit.get().get(10, TimeUnit.SECONDS), HttpStatus.CONFLICT);
+		var session = sessions(get(athlete.client(), "/api/v1/athlete/plan")).getFirst();
+		assertThat(session.get("logged").asBoolean()).isTrue();
+		assertThat(load(session)).isEqualByComparingTo("111");
+	}
+
+	@Test
+	void anEditedSessionUsesKnownExercisesWithinTheDraftLimits() {
+		var coach = coach();
+		var athlete = athleteOf(coach);
+		assign(coach, publishedProgram(coach, 1, 1), TODAY, athlete);
+		var target = sessions(get(athlete.client(), "/api/v1/athlete/plan")).getFirst();
+		var uri = sessionUri(athlete, target);
+		var squat = squat();
+
+		for (Map<String, ?> body : List.<Map<String, ?>>of(Map.of(), exercisesBody(UUID.randomUUID(), 5),
+				exercisesBody(squat, 0), exercisesBody(squat, 21),
+				Map.of("exercises", List.of(Map.of("exerciseId", squat, "sets", 5, "reps", 5, "restSeconds", 180,
+					"loadType", "RPE", "loadValue", 11))))) {
+			assertProblem(put(coach.client(), uri, body), HttpStatus.BAD_REQUEST);
+		}
+		assertThat(sessions(get(athlete.client(), "/api/v1/athlete/plan")).getFirst()).isEqualTo(target);
+	}
+
+	@Test
+	void onlyTheAthletesCoachEditsTheirSessions() {
+		var coach = coach();
+		var athlete = athleteOf(coach);
+		var other = athleteOf(coach);
+		var program = publishedProgram(coach, 1, 1);
+		assign(coach, program, TODAY, athlete, other);
+		var target = sessions(get(athlete.client(), "/api/v1/athlete/plan")).getFirst();
+		var nextDoor = coach();
+		var body = exercisesBody(squat(), 5);
+
+		assertProblem(put(nextDoor.client(), sessionUri(athlete, target), body), HttpStatus.NOT_FOUND);
+		assertProblem(delete(nextDoor.client(), sessionUri(athlete, target)), HttpStatus.NOT_FOUND);
+		assertProblem(put(coach.client(), sessionUri(other, target), body), HttpStatus.NOT_FOUND);
+		assertProblem(put(coach.client(), "/api/v1/athletes/" + athlete.id() + "/plan/sessions/" + UUID.randomUUID(),
+			body), HttpStatus.NOT_FOUND);
+		assertThat(put(athlete.client(), sessionUri(athlete, target), body).getStatusCode())
+			.isEqualTo(HttpStatus.FORBIDDEN);
+		assertThat(delete(athlete.client(), sessionUri(athlete, target)).getStatusCode())
+			.isEqualTo(HttpStatus.FORBIDDEN);
+
+		endSubscription(athlete);
+
+		assertProblem(put(coach.client(), sessionUri(athlete, target), body), HttpStatus.NOT_FOUND);
+		assertProblem(delete(coach.client(), sessionUri(athlete, target)), HttpStatus.NOT_FOUND);
+		assertThat(sessions(get(athlete.client(), "/api/v1/athlete/plan")).getFirst()).isEqualTo(target);
 	}
 
 	/** A signed-up user and a client that acts as them. */
@@ -369,6 +543,59 @@ class AthletePlanTests {
 	private static void assertProblem(ResponseEntity<JsonNode> response, HttpStatus status) {
 		assertThat(response.getStatusCode()).isEqualTo(status);
 		assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+	}
+
+	private JsonNode coachPlan(UserFixture coach, UserFixture athlete) {
+		var response = get(coach.client(), "/api/v1/athletes/" + athlete.id() + "/plan");
+		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+		return response.getBody();
+	}
+
+	private static String sessionUri(UserFixture athlete, JsonNode session) {
+		return "/api/v1/athletes/" + athlete.id() + "/plan/sessions/" + session.get("id").asString();
+	}
+
+	/** Replaces the session with 5 × 5 of squat at {@code kilograms}. */
+	private ResponseEntity<JsonNode> editSession(UserFixture coach, UserFixture athlete, JsonNode session, int kilograms) {
+		return put(coach.client(), sessionUri(athlete, session),
+			Map.of("exercises", List.of(Map.of("exerciseId", squat(), "sets", 5, "reps", 5, "restSeconds", 180,
+				"loadType", "KG", "loadValue", kilograms))));
+	}
+
+	private ResponseEntity<JsonNode> dropEdit(UserFixture coach, UserFixture athlete, JsonNode session) {
+		return delete(coach.client(), sessionUri(athlete, session));
+	}
+
+	private static Map<String, ?> exercisesBody(UUID exercise, int sets) {
+		return Map.of("exercises", List.of(Map.of("exerciseId", exercise, "sets", sets, "reps", 5, "restSeconds", 180,
+			"loadType", "KG", "loadValue", 100)));
+	}
+
+	/**
+	 * Returns once another connection waits on a lock, here the row the caller's transaction holds. The
+	 * waiting query's text is not checked: the driver's statements do not show in it.
+	 */
+	private void awaitAWaitingLock() {
+		var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+		while (System.nanoTime() < deadline) {
+			var waiting = jdbc.sql("""
+				select count(*) from pg_stat_activity
+				where wait_event_type = 'Lock' and pid <> pg_backend_pid() and datname = current_database()
+				""").query(Long.class).single();
+			if (waiting > 0) {
+				return;
+			}
+			Thread.onSpinWait();
+		}
+		throw new IllegalStateException("The edit never waited for the logged session's lock");
+	}
+
+	private static ResponseEntity<JsonNode> put(RestClient client, String uri, Map<String, ?> body) {
+		return client.put().uri(uri).contentType(MediaType.APPLICATION_JSON).body(body).retrieve().toEntity(JsonNode.class);
+	}
+
+	private static ResponseEntity<JsonNode> delete(RestClient client, String uri) {
+		return client.delete().uri(uri).retrieve().toEntity(JsonNode.class);
 	}
 
 	private static ResponseEntity<JsonNode> post(RestClient client, String uri, Map<String, ?> body) {

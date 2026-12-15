@@ -26,8 +26,7 @@ record Plan(@NotNull @Size(max = 52) List<@NotNull @Valid Week> weeks) {
 	Set<UUID> exerciseIds() {
 		return weeks.stream()
 			.flatMap(week -> week.sessions().stream())
-			.flatMap(session -> session.exercises().stream())
-			.map(PlannedExercise::exerciseId)
+			.flatMap(session -> session.exerciseIds().stream())
 			.collect(Collectors.toSet());
 	}
 
@@ -35,6 +34,11 @@ record Plan(@NotNull @Size(max = 52) List<@NotNull @Valid Week> weeks) {
 	}
 
 	record PlannedSession(@NotNull @Size(max = 30) List<@NotNull @Valid PlannedExercise> exercises) {
+
+		Set<UUID> exerciseIds() {
+			return exercises.stream().map(PlannedExercise::exerciseId).collect(Collectors.toSet());
+		}
+
 	}
 
 	record PlannedExercise(

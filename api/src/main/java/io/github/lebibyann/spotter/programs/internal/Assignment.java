@@ -80,4 +80,8 @@ class Assignment {
 		this.detachedAt = at;
 	}
 
+	boolean detached() {
+		return detachedAt != null;
+	}
+
 }
