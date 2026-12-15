@@ -1,0 +1,34 @@
+.back {
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+
+h2 {
+  margin: 0;
+  font: var(--mat-sys-headline-medium);
+}
+
+.sports,
+.empty {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.bio {
+  max-width: 40rem;
+  white-space: pre-line;
+}
+
+.request {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container);
+}
+
+.state {
+  margin-top: 0;
+}
+
+.failure {
+  color: var(--mat-sys-error);
+}
