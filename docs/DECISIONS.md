@@ -12,15 +12,15 @@ Each entry says what is true now. Fix the wording of an entry by editing it. To 
 
 **D2. Goal: a portfolio project for a full-stack Java developer.** Rich domain model, role- and ownership-based security, versions, scheduled jobs, tests and deployment.
 
-**D3. Three versions delivered in order.** V1 is done and deployed before V2 starts. See `docs/ROADMAP.md`.
+**D3. Three versions delivered in order.** V1 is done and deployed before V2 starts. See `docs/ROADMAP.md`. The count is superseded by D33.
 
 **D4. Out of scope:** native mobile app (the front end is responsive), nutrition, coach payments.
 
-**D5. Three roles: coach, athlete, admin.** An athlete belongs to exactly one coach. Only a coach signs up alone; an athlete arrives by invitation.
+**D5. Three roles: coach, athlete, admin.** An athlete belongs to exactly one coach. Only a coach signs up alone; an athlete arrives by invitation. Sign-up superseded by D28, invitations by D30.
 
 ## Domain
 
-**D6. An assigned program is never edited in place.** Publishing creates the next version, frozen, which applies from the next session. A logged session points to the version it followed (R2).
+**D6. An assigned program is never edited in place.** Publishing creates the next version, frozen, which applies from the next session. A logged session points to the version it followed (R2). Refined by D31: each athlete's plan is an editable copy of a version.
 
 **D7. Publishing is protected by optimistic locking.** Two simultaneous publications: one succeeds, the other gets a 409.
 
@@ -68,6 +68,22 @@ Each entry says what is true now. Fix the wording of an entry by editing it. To 
 
 **D27. A shared kernel, open to every module.** `shared` holds the caller's identity (`CurrentUser`, `Role`, `TokenIssuer`), error responses (`ResourceNotFound`) and the API docs setup. It holds no business rule. Everything else belongs to one of the six modules.
 
+## Coaching relationships
+
+These entries record the user's choices of 2026-12-15 on how athletes and coaches find and work with each other.
+
+**D28. Coaches and athletes both sign up alone.** An athlete no longer needs an invitation, and can use spotter without a coach: they write their own sessions, for example from a program found elsewhere, and log them (milestone 3). Admins are still not created by sign-up. Supersedes the sign-up part of D5.
+
+**D29. Athletes find coaches in a directory.** Every coach has a public profile: name, sports, bio, and whether they take subscriptions and review requests. A signed-in user searches the directory. There is no access link: a coach is reached only through the directory and a request.
+
+**D30. A subscription is requested and accepted.** An athlete has at most one coach at a time. The athlete requests a subscription from a coach's profile; it stays pending until the coach accepts or declines. A coach can set a maximum number of athletes, and turn on auto-accept, which accepts requests until that maximum is reached. When a new subscription starts, the previous one ends. Either side can end a subscription. The athlete keeps all their history; the coach loses access to it. Payment, if any, happens outside spotter (D4). Supersedes the invitation part of D5.
+
+**D31. Each athlete follows their own copy of the plan.** Assigning a program copies its latest version into the athlete's plan from a start date. The coach can edit any planned session of that plan for that athlete only. A published version stays frozen (D6). When the coach publishes a new version, the athlete's upcoming sessions that were not edited by hand move to it; sessions edited by hand stay as edited and are flagged for the coach. A logged session keeps what was planned when it was done. Refines D6 and R2.
+
+**D32. An athlete can ask a coach for a review.** Any athlete can request one, including one who follows an external program; a coach setting says whether they take review requests from athletes they do not coach. The athlete picks a period. During the review, the coach reads that period's logged sessions and maxes, writes feedback, and can suggest changes to the athlete's upcoming sessions, which the athlete accepts or rejects one by one. The coach's access ends when the review closes. Milestone 3.
+
+**D33. Milestone 2 is split.** Milestone 2 keeps the coached path: sign-up for both roles, the directory, subscriptions, the program editor, per-athlete plans, logging and the coach's athlete page. Self-coached athletes and reviews (D28, D32) become milestone 3. Tracking and alerts move to milestone 4, the extras to milestone 5. Supersedes the "three versions" count in D3.
+
 ## Decided by trial at the milestone
 
 **T1. Authentication.** Settled by D24: the API issues its own JWTs.
@@ -78,7 +94,7 @@ Each entry says what is true now. Fix the wording of an entry by editing it. To 
 
 ## Left to the user
 
-**U1. What the athlete sees when a version changes mid-week.** A notice, a history, or nothing.
+**U1. What the athlete sees when a version changes mid-week.** A notice, a history, or nothing. Sessions the coach edited by hand stay as edited (D31).
 
 **U2. Public demo accounts.** Passwords published in the README, or a one-click demo sign-in.
 

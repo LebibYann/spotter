@@ -4,17 +4,22 @@ One word per thing, the same in code, interface copy and commits.
 
 | Term | Code | Definition |
 |---|---|---|
-| Coach | `Coach` | Creates exercises and programs, invites and follows their athletes. |
-| Athlete | `Athlete` | Belongs to exactly one coach. Follows the program and logs what they do. |
+| Coach | `Coach` | Creates exercises and programs, accepts subscriptions and follows their athletes. |
+| Athlete | `Athlete` | Has at most one coach at a time, or none. Follows a plan and logs what they do. |
 | Admin | `Admin` | Manages coach accounts and the shared library. |
-| Invitation | `Invitation` | Single-use link, valid 7 days, that creates the athlete account. |
+| Coach profile | `CoachProfile` | A coach's public entry in the directory: name, sports, bio, and what requests they take. |
+| Coach settings | `CoachSettings` | Maximum number of athletes, auto-accept, whether they take review requests from athletes they do not coach. |
+| Subscription | `Subscription` | An athlete's request to be coached: pending, active, declined or ended. |
+| Review | `Review` | A coach's one-off look at a period of an athlete's log, with feedback and suggested changes. |
+| Suggested change | `SuggestedChange` | A change a reviewing coach proposes to one upcoming session; the athlete accepts or rejects it. |
 | Exercise | `Exercise` | Shared or coach-specific. Type: weighted, bodyweight or timed. |
 | Program | `Program` | Draft, published or archived. Belongs to a coach. |
 | Version | `ProgramVersion` | A program's frozen state at publication. Never changed. |
 | Cycle | `Cycle` | The set of weeks of a program. |
 | Planned session | `PlannedSession` | One session of one week of a version. |
 | Planned exercise | `PlannedExercise` | Sets, reps, rest, load type and value. |
-| Assignment | `Assignment` | Links a program to an athlete with a start date. |
+| Assignment | `Assignment` | Copies a program version into an athlete's plan from a start date. |
+| Athlete plan | `AthletePlan` | An athlete's own copy of the planned sessions, which their coach can edit for them alone. |
 | Logged session | `LoggedSession` | What the athlete did, linked to a planned session of a specific version. |
 | Logged set | `LoggedSet` | Load, reps, RPE, optional video. |
 | Max | `Max` | 1RM from a test or an estimate, kept as history. |
