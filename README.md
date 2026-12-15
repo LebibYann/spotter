@@ -8,7 +8,15 @@ spotter is a web platform where a coach builds training programs, assigns them t
 
 ## Status
 
-**Milestone 0: setup.** Docs, conventions and CI. No application code yet. See the [roadmap](docs/ROADMAP.md).
+**Milestone 1: the skeleton that deploys.** The API and the web app start and talk to each other; deployment comes next. See the [roadmap](docs/ROADMAP.md).
+
+## Run it locally
+
+```sh
+docker compose up --build
+```
+
+Open http://localhost:4200. The page says whether the API is up. No cloud account is needed.
 
 ## Stack
 

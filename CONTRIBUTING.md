@@ -7,7 +7,15 @@ scripts/setup.sh     # turns on the commit-msg hook
 scripts/check.sh     # what CI runs
 ```
 
-From milestone 1, `docker compose up` starts PostgreSQL, Mailpit, fake-gcs-server, the API and the front end, with no cloud account. Use invented data in tests, screenshots, issues and agent conversations.
+`scripts/check.sh` needs:
+
+- JDK 25. Maven comes from the wrapper, `api/mvnw`.
+- Node 24.15 or later. `web/.nvmrc` names the version CI uses.
+- A running Docker daemon, for the Testcontainers tests.
+
+`docker compose up --build` starts PostgreSQL, Mailpit, fake-gcs-server, the API and the front end, with no cloud account. To work on one side with live reload, run the API with `cd api && ./mvnw spring-boot:test-run`, which starts its own PostgreSQL in a container, and the front end with `cd web && npm start`, which proxies `/api` and `/actuator` to port 8080.
+
+Use invented data in tests, screenshots, issues and agent conversations.
 
 ## Pick a task
 

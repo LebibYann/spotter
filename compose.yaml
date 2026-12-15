@@ -1,0 +1,43 @@
+# Everything spotter needs locally, with no cloud account (D20).
+#   docker compose up --build
+# Front end http://localhost:4200, API http://localhost:8080, Mailpit http://localhost:8025
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: spotter
+      POSTGRES_USER: spotter
+      POSTGRES_PASSWORD: spotter
+    volumes: [db:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spotter -d spotter"]
+      interval: 2s
+      retries: 30
+
+  mail:
+    image: axllent/mailpit:v1.35
+    ports: ["8025:8025", "1025:1025"]
+
+  storage:
+    image: fsouza/fake-gcs-server:1.56
+    command: ["-scheme", "http", "-port", "4443", "-external-url", "http://localhost:4443"]
+    ports: ["4443:4443"]
+
+  api:
+    build: ./api
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/spotter
+      SPRING_DATASOURCE_USERNAME: spotter
+      SPRING_DATASOURCE_PASSWORD: spotter
+    ports: ["8080:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build: ./web
+    ports: ["4200:80"]
+    depends_on: [api]
+
+volumes:
+  db:

@@ -2,7 +2,7 @@
 
 How spotter is laid out and which boundaries hold. The reasons are in `docs/DECISIONS.md`.
 
-**Milestone 0.** No application code yet. This page describes the target; each boundary says when it is built.
+**Milestone 1 is under way.** `api/` and `web/` exist as a skeleton: a health endpoint, Flyway with no migration yet, a Testcontainers test and the Modulith verification. The six modules below are the target; each boundary says when it is built.
 
 ## Layout
 
