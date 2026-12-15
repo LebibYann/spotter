@@ -16,7 +16,7 @@ import org.springframework.test.context.ActiveProfiles;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import({ TestcontainersConfiguration.class, Api.class })
+@Import({ TestcontainersConfiguration.class, Api.class, PublishedEvents.class })
 @ActiveProfiles("local")
 public @interface IntegrationTest {
 }

@@ -31,15 +31,10 @@ import org.springframework.web.ErrorResponseException;
 @Transactional(readOnly = true)
 class CoachDirectory implements Coaches {
 
-	/**
-	 * Subscriptions do not exist yet, so no coach has an athlete. The subscription issue replaces this
-	 * with the real count.
-	 */
-	private static final int ACTIVE_ATHLETES = 0;
-
 	private static final String SELECT = """
 		select a.id, a.name, coalesce(p.bio, '') as bio, coalesce(p.sports, array[]::text[]) as sports,
-			s.max_athletes, coalesce(s.accepts_subscriptions, true) as accepts_subscriptions
+			s.max_athletes, coalesce(s.accepts_subscriptions, true) as accepts_subscriptions,
+			(select count(*) from subscription x where x.coach_id = a.id and x.status = 'ACTIVE') as active_athletes
 		""";
 
 	private static final String COACH_PROFILES = """
@@ -147,7 +142,7 @@ class CoachDirectory implements Coaches {
 		var settings = new CoachSettingsView((Integer) rs.getObject("max_athletes"), false,
 			rs.getBoolean("accepts_subscriptions"), false);
 		return new CoachProfile(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("bio"),
-			List.of((String[]) rs.getArray("sports").getArray()), settings.takesSubscriptions(ACTIVE_ATHLETES));
+			List.of((String[]) rs.getArray("sports").getArray()), settings.takesSubscriptions(rs.getInt("active_athletes")));
 	}
 
 	/** Strips each sport and drops a repeat that differs only by letter case, keeping the first. */
