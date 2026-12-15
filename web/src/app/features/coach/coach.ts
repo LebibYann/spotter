@@ -1,8 +1,13 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
-/** A placeholder until the coach feature lands. */
+/** The coach's landing page. Each feature adds its link here. */
 @Component({
+  imports: [RouterLink],
   selector: 'app-coach',
-  template: '<h2>Coach</h2>',
+  template: `
+    <h2>Coach</h2>
+    <nav><a routerLink="exercises">Exercises</a></nav>
+  `,
 })
 export class CoachHome {}
