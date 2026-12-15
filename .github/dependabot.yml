@@ -6,3 +6,24 @@ updates:
       interval: weekly
     commit-message:
       prefix: ci
+  - package-ecosystem: maven
+    directory: /api
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+  - package-ecosystem: docker
+    directories: [/api, /web]
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
