@@ -1,0 +1,142 @@
+<a class="back" routerLink="/athlete">← Back to your week</a>
+
+@if (loaded.error()) {
+  <p class="failure" role="alert">The session did not load. Reload the page to try again.</p>
+} @else if (loaded.hasValue()) {
+  @let current = session();
+  @if (current === null) {
+    <p class="empty">This session was not found.</p>
+  } @else {
+    <header class="head">
+      <h2>Week {{ current.week }}, session {{ current.session }}</h2>
+      <p class="when">{{ dayLabel(current.on) }}</p>
+    </header>
+
+    @if (notice(); as message) {
+      <p class="notice" role="status">{{ message }}</p>
+    }
+
+    @if (status() === 'LOCKED' && current.log; as log) {
+      <p class="locked" role="status">
+        <strong>Locked.</strong> Logged {{ instantLabel(log.loggedAt) }}. The correction window
+        closed {{ instantLabel(log.correctableUntil) }}.
+      </p>
+      @for (exercise of current.exercises; track $index) {
+        <section
+          class="exercise"
+          [attr.aria-label]="label(names.value(), exercise.exerciseId, $index)"
+        >
+          <h3>{{ label(names.value(), exercise.exerciseId, $index) }}</h3>
+          <ol class="done">
+            @for (set of log.sets; track $index) {
+              @if (set.exerciseId === exercise.exerciseId) {
+                <li>{{ set.kg }} kg × {{ set.reps }} · RPE {{ set.rpe }}</li>
+              }
+            }
+          </ol>
+        </section>
+      }
+    } @else {
+      @if (status() === 'LOGGED' && current.log; as log) {
+        <p class="window">
+          Logged {{ instantLabel(log.loggedAt) }}. You can correct it until
+          {{ instantLabel(log.correctableUntil) }}.
+        </p>
+      }
+
+      <form novalidate (submit)="save($event)">
+        @for (block of draft(); track $index; let position = $index) {
+          <section
+            class="exercise"
+            [attr.aria-label]="label(names.value(), block.exercise.exerciseId, position)"
+          >
+            <h3>{{ label(names.value(), block.exercise.exerciseId, position) }}</h3>
+            <p class="target" [class.no-max]="block.exercise.target.kind === 'NO_MAX'">
+              Plan: {{ block.exercise.sets }} × {{ block.exercise.reps }} ·
+              {{ describeTarget(block.exercise) }}
+              @if (block.exercise.target.kind === 'NO_MAX') {
+                <a
+                  routerLink="/athlete/maxes"
+                  [queryParams]="{ exercise: block.exercise.exerciseId }"
+                  >Record a max</a
+                >
+              }
+            </p>
+            @if (block.sets.length === 0) {
+              <p class="empty">No set was logged for this exercise.</p>
+            }
+            @for (set of block.sets; track set; let n = $index) {
+              <div class="set" [formGroup]="set">
+                <span class="n">Set {{ n + 1 }}</span>
+                <label>
+                  <span class="field">kg</span>
+                  <input
+                    type="number"
+                    inputmode="decimal"
+                    step="any"
+                    formControlName="kg"
+                    [attr.aria-label]="
+                      label(names.value(), block.exercise.exerciseId, position) +
+                      ' set ' +
+                      (n + 1) +
+                      ' kg'
+                    "
+                  />
+                </label>
+                <label>
+                  <span class="field">reps</span>
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    step="1"
+                    formControlName="reps"
+                    [attr.aria-label]="
+                      label(names.value(), block.exercise.exerciseId, position) +
+                      ' set ' +
+                      (n + 1) +
+                      ' reps'
+                    "
+                  />
+                </label>
+                <label>
+                  <span class="field">RPE</span>
+                  <input
+                    type="number"
+                    inputmode="decimal"
+                    step="0.5"
+                    formControlName="rpe"
+                    [attr.aria-label]="
+                      label(names.value(), block.exercise.exerciseId, position) +
+                      ' set ' +
+                      (n + 1) +
+                      ' RPE'
+                    "
+                  />
+                </label>
+                @if (set.touched && set.invalid) {
+                  <p class="problem" role="alert">
+                    Check set {{ n + 1 }}: kg from 0 to {{ limits.maxKg }}, reps from 0 to
+                    {{ limits.maxReps }}, RPE from {{ limits.minRpe }} to {{ limits.maxRpe }} in
+                    half points.
+                  </p>
+                }
+              </div>
+            }
+          </section>
+        }
+
+        @if (invalid()) {
+          <p class="failure" role="alert">Some sets need a fix before this can be saved.</p>
+        }
+        @if (failure(); as message) {
+          <p class="failure" role="alert">{{ message }}</p>
+        }
+        <button mat-flat-button type="submit" class="save" [disabled]="saving()">
+          {{ status() === 'LOGGED' ? 'Save correction' : 'Save session' }}
+        </button>
+      </form>
+    }
+  }
+} @else {
+  <p class="empty">Loading the session…</p>
+}

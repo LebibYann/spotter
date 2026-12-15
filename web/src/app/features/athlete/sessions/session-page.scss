@@ -1,0 +1,119 @@
+.back {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  color: var(--mat-sys-primary);
+}
+
+.head {
+  h2 {
+    margin: 0;
+    font: var(--mat-sys-headline-small);
+  }
+
+  .when {
+    margin: 0.25rem 0 0;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.exercise {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem 1rem;
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container);
+
+  h3 {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+  }
+}
+
+.target {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.no-max {
+  color: var(--mat-sys-error);
+}
+
+.set {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+
+  .n {
+    grid-column: 1 / -1;
+    font: var(--mat-sys-label-large);
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  .field {
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-label-small);
+  }
+
+  input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--mat-sys-outline);
+    border-radius: var(--mat-sys-corner-small);
+    background: var(--mat-sys-surface);
+    color: inherit;
+    font: var(--mat-sys-body-large);
+  }
+
+  input.ng-touched.ng-invalid {
+    border-color: var(--mat-sys-error);
+  }
+}
+
+.problem {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-small);
+}
+
+.done {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.save {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+.notice,
+.window,
+.locked {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.locked {
+  background: var(--mat-sys-surface-variant);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.empty {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.failure {
+  color: var(--mat-sys-error);
+}
