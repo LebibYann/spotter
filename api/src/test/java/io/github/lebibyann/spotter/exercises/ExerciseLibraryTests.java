@@ -15,6 +15,7 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.JsonNode;
 
 @IntegrationTest
 class ExerciseLibraryTests {
@@ -105,6 +106,23 @@ class ExerciseLibraryTests {
 		assertThat(postStatus(coachApi, Map.of("name", "Hop"))).isEqualTo(HttpStatus.BAD_REQUEST);
 		assertThat(postStatus(coachApi, Map.of("name", "Hop", "type", "CARDIO"))).isEqualTo(HttpStatus.BAD_REQUEST);
 		assertThat(postStatus(coachApi, Map.of("name", "x".repeat(101), "type", "TIMED"))).isEqualTo(HttpStatus.BAD_REQUEST);
+	}
+
+	@Test
+	void anInvalidBodyNamesTheInvalidFields() {
+		var coachApi = api.as(coach, Role.COACH);
+		var id = create(coachApi, "Bear Crawl", "TIMED");
+
+		var created = coachApi.post().uri("/api/v1/exercises").contentType(MediaType.APPLICATION_JSON)
+			.body(Map.of("name", " ")).retrieve().toEntity(JsonNode.class);
+		var updated = coachApi.put().uri("/api/v1/exercises/{id}", id).contentType(MediaType.APPLICATION_JSON)
+			.body(Map.of("name", "x".repeat(101), "type", "TIMED")).retrieve().toEntity(JsonNode.class);
+
+		assertThat(created.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+		assertThat(created.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+		assertThat(created.getBody().get("errors").findValuesAsString("field")).containsOnly("name", "type");
+		assertThat(updated.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+		assertThat(updated.getBody().get("errors").findValuesAsString("field")).containsOnly("name");
 	}
 
 	@Test
