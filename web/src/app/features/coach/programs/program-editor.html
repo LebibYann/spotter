@@ -1,0 +1,223 @@
+<a routerLink="/coach/programs" class="back">All programs</a>
+
+@switch (loading()) {
+  @case ('loading') {
+    <p class="empty">Loading the program…</p>
+  }
+  @case ('failed') {
+    <p class="failure" role="alert">The program did not load. Reload the page to try again.</p>
+  }
+  @case ('ready') {
+    <header class="head">
+      <h2>{{ name() }}</h2>
+      <div class="actions">
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="busy() || outcome()?.kind === 'conflict'"
+          (click)="save()"
+        >
+          Save draft
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="busy() || form.dirty"
+          (click)="publish()"
+        >
+          Publish
+        </button>
+      </div>
+    </header>
+
+    @if (form.dirty && outcome()?.kind !== 'conflict') {
+      <p class="hint">Unsaved changes. Save the draft before publishing.</p>
+    }
+    @let result = outcome();
+    @if (result?.kind === 'saved' && !form.dirty) {
+      <p class="note" role="status">Draft saved.</p>
+    } @else if (result?.kind === 'published') {
+      <p class="note" role="status">Published as version {{ result.number }}.</p>
+    } @else if (result?.kind === 'conflict') {
+      <div class="failure conflict" role="alert">
+        <p>
+          This draft changed somewhere else since you opened it. Your edits were not saved and are
+          still on this page. Note what you need, then reload the draft to continue from the saved
+          one.
+        </p>
+        <button mat-flat-button type="button" (click)="load()">Reload the draft</button>
+      </div>
+    } @else if (result?.kind === 'failed') {
+      <ul class="failure" role="alert">
+        @for (problem of result.problems; track $index) {
+          <li>{{ problem }}</li>
+        }
+      </ul>
+    }
+
+    @if (library.error()) {
+      <p class="failure" role="alert">
+        The exercise library did not load. Reload the page to add exercises.
+      </p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()">
+      @for (week of weeks.controls; track week; let w = $index) {
+        <section class="week" [attr.aria-label]="'Week ' + (w + 1)">
+          <header class="week-head">
+            <h3>Week {{ w + 1 }}</h3>
+            <button
+              mat-button
+              type="button"
+              [attr.aria-label]="'Remove week ' + (w + 1)"
+              (click)="remove(weeks, w)"
+            >
+              Remove week
+            </button>
+          </header>
+
+          @for (session of sessions(w).controls; track session; let s = $index) {
+            @let label = 'week ' + (w + 1) + ', session ' + (s + 1);
+            @let list = exercises(w, s);
+            <section
+              class="session"
+              [attr.aria-label]="'Session ' + (s + 1) + ' of week ' + (w + 1)"
+            >
+              <header class="session-head">
+                <h4>Session {{ s + 1 }}</h4>
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="'Remove ' + label"
+                  (click)="remove(sessions(w), s)"
+                >
+                  Remove session
+                </button>
+              </header>
+
+              @if (list.length === 0) {
+                <p class="empty">No exercise yet.</p>
+              }
+              @for (planned of list.controls; track planned; let i = $index) {
+                @let exercise = exerciseName(planned.controls.exerciseId.value);
+                <div
+                  class="planned"
+                  role="group"
+                  [attr.aria-label]="exercise"
+                  [formGroup]="planned"
+                >
+                  <span class="name">{{ exercise }}</span>
+                  <mat-form-field class="number">
+                    <mat-label>Sets</mat-label>
+                    <input matInput type="number" formControlName="sets" />
+                    @if (planned.controls.sets.errors?.['server']; as message) {
+                      <mat-error>{{ message }}</mat-error>
+                    }
+                  </mat-form-field>
+                  <mat-form-field class="number">
+                    <mat-label>Reps</mat-label>
+                    <input matInput type="number" formControlName="reps" />
+                    @if (planned.controls.reps.errors?.['server']; as message) {
+                      <mat-error>{{ message }}</mat-error>
+                    }
+                  </mat-form-field>
+                  <mat-form-field class="number">
+                    <mat-label>Rest (s)</mat-label>
+                    <input matInput type="number" formControlName="restSeconds" />
+                    @if (planned.controls.restSeconds.errors?.['server']; as message) {
+                      <mat-error>{{ message }}</mat-error>
+                    }
+                  </mat-form-field>
+                  <mat-form-field class="load-type">
+                    <mat-label>Load in</mat-label>
+                    <mat-select formControlName="loadType">
+                      @for (type of loadTypes; track type) {
+                        <mat-option [value]="type">{{ loadTypeLabels[type] }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                  <mat-form-field class="number">
+                    <mat-label>Load</mat-label>
+                    <input matInput type="number" formControlName="loadValue" />
+                    @if (planned.controls.loadValue.errors?.['server']; as message) {
+                      <mat-error>{{ message }}</mat-error>
+                    }
+                  </mat-form-field>
+                  <div class="moves">
+                    <button
+                      mat-button
+                      type="button"
+                      [attr.aria-label]="'Move ' + exercise + ' up'"
+                      [disabled]="i === 0"
+                      (click)="move(list, i, -1)"
+                    >
+                      Up
+                    </button>
+                    <button
+                      mat-button
+                      type="button"
+                      [attr.aria-label]="'Move ' + exercise + ' down'"
+                      [disabled]="i === list.length - 1"
+                      (click)="move(list, i, 1)"
+                    >
+                      Down
+                    </button>
+                    <button
+                      mat-button
+                      type="button"
+                      [attr.aria-label]="'Remove ' + exercise"
+                      (click)="remove(list, i)"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              }
+
+              <div class="add">
+                <mat-form-field>
+                  <mat-label>Exercise to add</mat-label>
+                  <mat-select #pick>
+                    @for (option of library.value() ?? []; track option.id) {
+                      <mat-option [value]="option.id">{{ option.name }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="'Add exercise to ' + label"
+                  (click)="addExercise(w, s, pick.value)"
+                >
+                  Add exercise
+                </button>
+              </div>
+            </section>
+          }
+          <button
+            mat-button
+            type="button"
+            [attr.aria-label]="'Add session to week ' + (w + 1)"
+            (click)="addSession(w)"
+          >
+            Add session
+          </button>
+        </section>
+      } @empty {
+        <p class="empty">This program has no week yet. Add the first week.</p>
+      }
+      <button mat-stroked-button type="button" (click)="addWeek()">Add week</button>
+    </form>
+
+    <section class="versions" aria-label="Published versions">
+      <h3>Published versions</h3>
+      @for (version of versions(); track version.number) {
+        <a [routerLink]="['/coach/programs', id, 'versions', version.number]"
+          >Version {{ version.number }}</a
+        >
+      } @empty {
+        <p class="empty">Not published yet.</p>
+      }
+    </section>
+  }
+}

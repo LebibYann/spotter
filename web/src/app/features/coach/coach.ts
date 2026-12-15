@@ -7,7 +7,10 @@ import { RouterLink } from '@angular/router';
   selector: 'app-coach',
   template: `
     <h2>Coach</h2>
-    <nav><a routerLink="exercises">Exercises</a></nav>
+    <nav>
+      <a routerLink="exercises">Exercises</a>
+      <a routerLink="programs">Programs</a>
+    </nav>
   `,
 })
 export class CoachHome {}
