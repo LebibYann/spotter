@@ -33,13 +33,22 @@ class AccountService implements Accounts {
 
 	/** @return a token for the new coach */
 	String signUpCoach(String email, String password, String name) {
+		return signUp(Account::coach, email, password, name);
+	}
+
+	/** @return a token for the new athlete, who has no coach until a subscription starts (D30) */
+	String signUpAthlete(String email, String password, String name) {
+		return signUp(Account::athlete, email, password, name);
+	}
+
+	private String signUp(AccountFactory factory, String email, String password, String name) {
 		var address = EmailAddress.normalize(email);
 		if (accounts.existsByEmail(address)) {
 			throw emailTaken();
 		}
 		try {
-			var coach = accounts.saveAndFlush(Account.coach(address, passwords.encode(password), name.strip()));
-			return tokens.issue(coach.id(), coach.role());
+			var account = accounts.saveAndFlush(factory.create(address, passwords.encode(password), name.strip()));
+			return tokens.issue(account.id(), account.role());
 		}
 		catch (DataIntegrityViolationException raceLost) {
 			// Another sign-up with the same address committed between the check and the insert.
@@ -60,6 +69,13 @@ class AccountService implements Accounts {
 	@Override
 	public Optional<AccountView> find(UUID id) {
 		return accounts.findById(id).map(Account::view);
+	}
+
+	@FunctionalInterface
+	private interface AccountFactory {
+
+		Account create(String email, String passwordHash, String name);
+
 	}
 
 	private static ErrorResponseException emailTaken() {

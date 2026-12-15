@@ -43,6 +43,11 @@ class Account {
 		return new Account(email, passwordHash, name, Role.COACH);
 	}
 
+	/** @param email already normalized by {@link EmailAddress#normalize(String)} */
+	static Account athlete(String email, String passwordHash, String name) {
+		return new Account(email, passwordHash, name, Role.ATHLETE);
+	}
+
 	UUID id() {
 		return id;
 	}
