@@ -15,8 +15,8 @@ import org.hibernate.type.SqlTypes;
 
 /**
  * One session of an athlete's plan: a copy of a version's session, which a new version replaces until
- * the athlete logs it or the coach edits it by hand (R2, D31). Logging (#13) and hand edits (#29) set
- * {@code loggedAt} and {@code editedAt}.
+ * the athlete logs it or the coach edits it by hand (R2, D31). Logging (#13) sets {@code loggedAt}; a
+ * hand edit sets {@code editedAt}.
  */
 @Entity
 @Table(name = "athlete_plan_session")
@@ -76,8 +76,40 @@ class AthletePlanSession {
 		this.content = dated.content();
 	}
 
+	/**
+	 * The coach's own version of this session for this athlete. New versions leave it as edited (D31).
+	 * It counts as made against {@code latestVersion}, so only a later version flags it.
+	 */
+	void editByHand(int latestVersion, PlannedSession content, Instant at) {
+		this.version = latestVersion;
+		this.content = content;
+		this.editedAt = at;
+	}
+
+	/** The session follows new versions again (R2). */
+	void dropEdit() {
+		this.editedAt = null;
+	}
+
+	/** An edit made before the program's latest version: that version left it as it was (D31). */
+	boolean behind(int latestVersion) {
+		return editedAt != null && loggedAt == null && version < latestVersion;
+	}
+
 	UUID id() {
 		return id;
+	}
+
+	UUID assignmentId() {
+		return assignmentId;
+	}
+
+	UUID programId() {
+		return programId;
+	}
+
+	boolean logged() {
+		return loggedAt != null;
 	}
 
 	VersionMove.Current current() {

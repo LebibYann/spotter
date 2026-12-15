@@ -8,7 +8,8 @@ import java.util.UUID;
 /**
  * One session of an athlete's plan.
  *
- * @param version the program version the session was copied from
+ * @param version the program version the session was copied from, or the latest version when the coach
+ *     last edited it by hand
  * @param week the session's week in that version, from 1
  * @param session the session's place in its week, from 1
  * @param on the date the session is planned for

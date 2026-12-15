@@ -4,6 +4,7 @@ import io.github.lebibyann.spotter.identity.Roster;
 import io.github.lebibyann.spotter.identity.SubscriptionEnded;
 import io.github.lebibyann.spotter.programs.PlannedSessionView;
 import io.github.lebibyann.spotter.programs.Schedule;
+import io.github.lebibyann.spotter.programs.internal.Plan.PlannedSession;
 import io.github.lebibyann.spotter.programs.internal.VersionMove.Add;
 import io.github.lebibyann.spotter.programs.internal.VersionMove.Drop;
 import io.github.lebibyann.spotter.programs.internal.VersionMove.Replace;
@@ -14,6 +15,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -37,15 +39,17 @@ class AthletePlans implements Schedule {
 	private final ProgramVersionRepository versions;
 	private final AssignmentRepository assignments;
 	private final AthletePlanSessionRepository sessions;
+	private final UsableExercises usableExercises;
 	private final Roster roster;
 	private final Clock clock;
 
 	AthletePlans(ProgramRepository programs, ProgramVersionRepository versions, AssignmentRepository assignments,
-			AthletePlanSessionRepository sessions, Roster roster, Clock clock) {
+			AthletePlanSessionRepository sessions, UsableExercises usableExercises, Roster roster, Clock clock) {
 		this.programs = programs;
 		this.versions = versions;
 		this.assignments = assignments;
 		this.sessions = sessions;
+		this.usableExercises = usableExercises;
 		this.roster = roster;
 		this.clock = clock;
 	}
@@ -104,13 +108,79 @@ class AthletePlans implements Schedule {
 		}
 	}
 
-	/** The coach's sessions in the plan of an athlete they coach now. Anyone else gets 404 (R1). */
-	List<PlannedSessionView> planOf(CurrentUser caller, UUID athleteId) {
+	/**
+	 * The coach's sessions in the plan of an athlete they coach now, and the hand edits a later version
+	 * left as they were (D31). Anyone else gets 404 (R1).
+	 */
+	CoachView planOf(CurrentUser caller, UUID athleteId) {
+		requireCoachOf(caller, athleteId);
+		var plan = sessions.findPlanAssignedBy(caller.id(), athleteId);
+		Map<UUID, Integer> latest = plan.stream()
+			.map(AthletePlanSession::programId)
+			.distinct()
+			.collect(Collectors.toMap(Function.identity(), versions::latestNumber));
+		return new CoachView(plan.stream().map(AthletePlanSession::view).toList(),
+			plan.stream().filter(session -> session.behind(latest.get(session.programId()))).map(AthletePlanSession::id)
+				.toList());
+	}
+
+	/** Replaces one session of one athlete's plan; the program and other athletes keep theirs (D31). */
+	@Transactional
+	PlannedSessionView edit(CurrentUser caller, UUID athleteId, UUID sessionId, PlannedSession content) {
+		var session = lockUnlogged(caller, athleteId, sessionId);
+		usableExercises.require(caller, content.exerciseIds());
+		session.editByHand(versions.latestNumber(session.programId()), content, clock.instant());
+		return session.view();
+	}
+
+	/**
+	 * Drops the hand edit: the session follows versions again, and takes the latest one now if R2 would
+	 * have moved it. The latest version may no longer plan it, and then it goes.
+	 */
+	@Transactional
+	void dropEdit(CurrentUser caller, UUID athleteId, UUID sessionId) {
+		var session = lockUnlogged(caller, athleteId, sessionId);
+		session.dropEdit();
+		var assignment = assignments.findById(session.assignmentId()).orElseThrow();
+		if (assignment.detached()) {
+			return;
+		}
+		var latest = versions.findFirstByProgramIdOrderByNumberDesc(session.programId()).orElseThrow();
+		var changes = VersionMove.changes(List.of(session.current()),
+			SessionDates.of(latest.content(), assignment.startOn()), LocalDate.now(clock), assignment.endOn());
+		for (var change : changes) {
+			switch (change) {
+				case Replace replace when replace.id().equals(session.id()) -> session.moveTo(latest.number(), replace.next());
+				case Drop drop when drop.id().equals(session.id()) -> sessions.delete(session);
+				// Other positions are the rest of the plan, which already follows the latest version.
+				default -> {
+				}
+			}
+		}
+	}
+
+	/**
+	 * The session, locked. The program is locked first, as publishing does, so a publication and an
+	 * edit take turns; the session row is locked next, so logging it and editing it take turns, and
+	 * {@code logged} is read after the lock (D31, R2).
+	 */
+	private AthletePlanSession lockUnlogged(CurrentUser caller, UUID athleteId, UUID sessionId) {
+		requireCoachOf(caller, athleteId);
+		var programId = sessions.findProgramIdAssignedBy(caller.id(), athleteId, sessionId)
+			.orElseThrow(ResourceNotFound::new);
+		programs.findForUpdate(programId, caller.id()).orElseThrow(ResourceNotFound::new);
+		var session = sessions.findForUpdate(sessionId).orElseThrow(ResourceNotFound::new);
+		if (session.logged()) {
+			throw conflict("The athlete logged this session. It keeps what was planned.");
+		}
+		return session;
+	}
+
+	private void requireCoachOf(CurrentUser caller, UUID athleteId) {
 		requireRole(caller, Role.COACH);
 		if (!roster.coaches(caller.id(), athleteId)) {
 			throw new ResourceNotFound();
 		}
-		return sessions.findPlanAssignedBy(caller.id(), athleteId).stream().map(AthletePlanSession::view).toList();
 	}
 
 	/** The athlete's whole plan, including what a former coach assigned (D30). */
@@ -148,6 +218,10 @@ class AthletePlans implements Schedule {
 	}
 
 	record AssignmentView(UUID id, UUID athleteId, UUID programId, int version, LocalDate startOn) {
+	}
+
+	/** @param outdatedEdits the sessions edited by hand before their program's latest version (D31) */
+	record CoachView(List<PlannedSessionView> sessions, List<UUID> outdatedEdits) {
 	}
 
 }

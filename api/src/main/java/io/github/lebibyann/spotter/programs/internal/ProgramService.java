@@ -1,6 +1,5 @@
 package io.github.lebibyann.spotter.programs.internal;
 
-import io.github.lebibyann.spotter.exercises.ExerciseCatalog;
 import io.github.lebibyann.spotter.shared.security.CurrentUser;
 import io.github.lebibyann.spotter.shared.security.Role;
 import io.github.lebibyann.spotter.shared.web.ResourceNotFound;
@@ -25,15 +24,15 @@ class ProgramService {
 
 	private final ProgramRepository programs;
 	private final ProgramVersionRepository versions;
-	private final ExerciseCatalog catalog;
+	private final UsableExercises usableExercises;
 	private final AthletePlans plans;
 	private final Clock clock;
 
-	ProgramService(ProgramRepository programs, ProgramVersionRepository versions, ExerciseCatalog catalog,
+	ProgramService(ProgramRepository programs, ProgramVersionRepository versions, UsableExercises usableExercises,
 			AthletePlans plans, Clock clock) {
 		this.programs = programs;
 		this.versions = versions;
-		this.catalog = catalog;
+		this.usableExercises = usableExercises;
 		this.plans = plans;
 		this.clock = clock;
 	}
@@ -69,7 +68,7 @@ class ProgramService {
 		if (program.revision() != readAtRevision) {
 			throw conflict("The draft changed since revision " + readAtRevision + ". Read it again.");
 		}
-		requireUsableExercises(caller, draft);
+		usableExercises.require(caller, draft.exerciseIds());
 		program.replaceDraft(draft);
 		try {
 			return programs.saveAndFlush(program);
@@ -92,7 +91,7 @@ class ProgramService {
 		versions.findByProgramIdAndDraftRevision(program.id(), program.revision()).ifPresent(published -> {
 			throw alreadyPublished(published.number());
 		});
-		requireUsableExercises(caller, program.draft());
+		usableExercises.require(caller, program.draft().exerciseIds());
 		var next = versions.latestNumber(program.id()) + 1;
 		ProgramVersion version;
 		try {
@@ -103,14 +102,6 @@ class ProgramService {
 		}
 		plans.follow(version);
 		return version;
-	}
-
-	/** An unknown exercise, or another coach's, cannot be planned. */
-	private void requireUsableExercises(CurrentUser caller, Plan plan) {
-		if (!catalog.allVisibleTo(caller.id(), plan.exerciseIds())) {
-			throw new ErrorResponseException(HttpStatus.BAD_REQUEST,
-				ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The draft uses an unknown exercise."), null);
-		}
 	}
 
 	/** Only a coach writes programs. The role says nothing about any one program, so 403 reveals nothing (R1). */
