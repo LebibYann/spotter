@@ -39,7 +39,7 @@ class SecurityConfig implements WebMvcConfigurer {
 
 	private static final String[] PUBLIC_ROUTES = {
 		"/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
-		"/api/v1/auth/**", "/api/v1/invitations/*/accept",
+		"/api/v1/auth/**",
 	};
 
 	@Bean
