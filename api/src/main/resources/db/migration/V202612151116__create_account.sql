@@ -5,7 +5,5 @@ CREATE TABLE account (
     email         text NOT NULL UNIQUE CHECK (email = lower(email)),
     password_hash text NOT NULL,
     name          text NOT NULL,
-    role          text NOT NULL CHECK (role IN ('COACH', 'ATHLETE', 'ADMIN')),
-    -- The coach an athlete belongs to (D5). Invitations fill it; it stays empty for other roles.
-    coach_id      uuid REFERENCES account (id)
+    role          text NOT NULL CHECK (role IN ('COACH', 'ATHLETE', 'ADMIN'))
 );

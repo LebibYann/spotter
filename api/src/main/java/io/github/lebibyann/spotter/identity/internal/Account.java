@@ -28,9 +28,6 @@ class Account {
 	@Enumerated(EnumType.STRING)
 	private Role role;
 
-	@Column(name = "coach_id")
-	private UUID coachId;
-
 	protected Account() {
 	}
 
