@@ -2,7 +2,7 @@
 
 How spotter is laid out and which boundaries hold. The reasons are in `docs/DECISIONS.md`.
 
-**Milestone 2 is under way.** The six module packages exist, empty except for `identity`'s `GET /api/v1/me`. The shared kernel holds security, errors and API docs. Each boundary says when it is built.
+**Milestone 2 is under way.** The six module packages exist. `identity` holds coach sign-up, sign-in and `GET /api/v1/me`; the others are empty. The shared kernel holds security, errors and API docs. Each boundary says when it is built.
 
 ## Layout
 
