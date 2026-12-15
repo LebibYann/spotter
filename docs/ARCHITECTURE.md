@@ -1,0 +1,44 @@
+# Architecture
+
+How spotter is laid out and which boundaries hold. The reasons are in `docs/DECISIONS.md`.
+
+**Milestone 0.** No application code yet. This page describes the target; each boundary says when it is built.
+
+## Layout
+
+```
+api/          the Spring Boot API, the one back-end deployable (Cloud Run)
+web/          the Angular front end, static (Cloudflare)
+scripts/      the check that equals CI, and the gates it runs
+docs/         decisions, rules, conventions
+compose.yaml  PostgreSQL, Mailpit, fake-gcs-server, the API and the front end, locally
+```
+
+## API modules
+
+A modular monolith (D10) in six Spring Modulith modules, each one package under `api/src/main/java/.../spotter/`.
+
+| Module | Role |
+|---|---|
+| `identity` | accounts, roles, invitations, JWTs |
+| `exercises` | shared library and coach-specific exercises |
+| `programs` | drafts, frozen versions, assignments, load computation (R2, R3, R8) |
+| `journal` | logged sessions and sets, maxes, corrections, signed URLs (R4, R6) |
+| `tracking` | adherence, check-ins, alerts, batch jobs (R5, R7) |
+| `notification` | outgoing email |
+
+The front end calls only the API. When an athlete logs a session, `journal` publishes an event; `tracking` recomputes and raises alerts; `notification` tells the coach (D11).
+
+## Boundaries
+
+Each boundary keeps a later choice cheap or a claim testable. Do not work around one. Change it with a decision entry.
+
+1. **A module uses only another module's public API.** Internal classes stay in an `internal` subpackage. The `ApplicationModules.verify()` test fails the build otherwise. Built at milestone 1. (D10)
+2. **Modules communicate through events, not direct calls, except reads through a public API.** (D11)
+3. **Business rules are pure functions, tested without Spring.** Everything arrives as an argument: no repository, no system clock (time arrives as a `Clock` or an argument). (R1 to R8)
+4. **Every request checks the role and the owner.** Outside ownership, 404. An access test per endpoint proves it. (D13)
+5. **A published version is read-only.** No endpoint or method changes it. (D6)
+6. **External data is validated where it enters** with Bean Validation: request bodies, configuration, Cloud Storage responses.
+7. **Secrets arrive through environment variables.** Never in the repository, never in an image.
+8. **Videos do not cross the API.** (D12)
+9. **The schema changes only through a new Flyway migration.** Migrations apply at startup. (D16)

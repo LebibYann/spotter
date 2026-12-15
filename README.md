@@ -1,0 +1,33 @@
+# spotter
+
+**The program in force, and everything the athlete actually did. In one place.**
+
+spotter is a web platform where a coach builds training programs, assigns them to athletes and follows what they really do: sets, loads, RPE, check-ins, technique videos. No more stale PDF on WhatsApp: every published change creates a new version, and the athlete always sees the one in force.
+
+> In the gym, the *spotter* stands behind the bar during your set. They see everything, and step in when you start to fail.
+
+## Status
+
+**Milestone 0: setup.** Docs, conventions and CI. No application code yet. See the [roadmap](docs/ROADMAP.md).
+
+## Stack
+
+Java 25 · Spring Boot 4.2 · Spring Modulith 2 · Spring Security (JWT) · PostgreSQL + Flyway · Spring Batch · Angular 22 · Angular Material · Testcontainers · Playwright · Docker Compose · GitHub Actions · Cloud Run · Cloudflare.
+
+Details and reasons: [architecture](docs/ARCHITECTURE.md) and [decisions](docs/DECISIONS.md).
+
+## Where to read what
+
+| Document | Contents |
+|---|---|
+| [ROADMAP](docs/ROADMAP.md) | The milestones and what proves each one done |
+| [DECISIONS](docs/DECISIONS.md) | What is settled, what a trial decides, what is open |
+| [RULES](docs/RULES.md) | The business rules and the test that covers each |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | The modules and the boundaries that hold |
+| [CONVENTIONS](docs/CONVENTIONS.md) | Code, tests, commits, branches |
+| [GLOSSARY](docs/GLOSSARY.md) | The domain words |
+| [CONTRIBUTING](CONTRIBUTING.md) | Take a task, review, merge |
+
+## Results
+
+Coverage, response times and concurrency tests will appear here, as measured values only.
