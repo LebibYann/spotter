@@ -14,9 +14,12 @@ final class EstimatedMax {
 	private EstimatedMax() {
 	}
 
-	/** 1RM = load × (1 + reps / 30), to the hundredth of a kg, for 1 to 10 reps. */
+	/**
+	 * 1RM = load × (1 + reps / 30), to the hundredth of a kg, for 1 to 10 reps. A set with no load, such as
+	 * a bodyweight set, says nothing about the max.
+	 */
 	static Optional<BigDecimal> of(BigDecimal kg, int reps) {
-		if (reps < 1 || reps > MAX_REPS) {
+		if (kg.signum() <= 0 || reps < 1 || reps > MAX_REPS) {
 			return Optional.empty();
 		}
 		// load × (30 + reps) / 30 divides once, so the rounding happens once.

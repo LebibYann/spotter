@@ -96,6 +96,13 @@ class AthletePlanSession {
 		return editedAt != null && loggedAt == null && version < latestVersion;
 	}
 
+	/** From now on new versions leave this session as it is (R2). The first log time stays. */
+	void markLogged(Instant at) {
+		if (loggedAt == null) {
+			loggedAt = at;
+		}
+	}
+
 	UUID id() {
 		return id;
 	}

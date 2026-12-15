@@ -1,0 +1,211 @@
+package io.github.lebibyann.spotter.journal.internal;
+
+import io.github.lebibyann.spotter.journal.Maxes;
+import io.github.lebibyann.spotter.journal.SessionLogged;
+import io.github.lebibyann.spotter.programs.LoadIncrement;
+import io.github.lebibyann.spotter.programs.LoadType;
+import io.github.lebibyann.spotter.programs.PlanLogging;
+import io.github.lebibyann.spotter.programs.PlannedSessionView;
+import io.github.lebibyann.spotter.programs.PlannedSessionView.PlannedExerciseView;
+import io.github.lebibyann.spotter.programs.Schedule;
+import io.github.lebibyann.spotter.programs.TargetLoad;
+import io.github.lebibyann.spotter.shared.web.ResourceNotFound;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.ErrorResponseException;
+
+/**
+ * An athlete's sessions with their computed loads (R3), and the logs of what they did (R4, R6). Every
+ * query takes the athlete id, so another athlete's session answers 404 (R1).
+ */
+@Service
+@Transactional(readOnly = true)
+class SessionLogService {
+
+	// Only bounds one request; a month view needs 42 days.
+	static final int MAX_DAYS = 92;
+
+	private final Schedule schedule;
+	private final PlanLogging plans;
+	private final Maxes maxes;
+	private final LoggedSessionRepository logs;
+	private final ApplicationEventPublisher events;
+	private final Clock clock;
+
+	SessionLogService(Schedule schedule, PlanLogging plans, Maxes maxes, LoggedSessionRepository logs,
+			ApplicationEventPublisher events, Clock clock) {
+		this.schedule = schedule;
+		this.plans = plans;
+		this.maxes = maxes;
+		this.logs = logs;
+		this.events = events;
+		this.clock = clock;
+	}
+
+	/** The athlete's planned sessions from {@code from} to {@code to}, both included, each with its log if any. */
+	List<AthleteSession> sessions(UUID athleteId, LocalDate from, LocalDate to) {
+		if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) >= MAX_DAYS) {
+			throw badRequest("Ask for " + MAX_DAYS + " days at most, with to on or after from.");
+		}
+		var planned = schedule.plannedFor(athleteId, from, to);
+		var logged = logs.findByAthleteIdAndPlannedSessionIdIn(athleteId,
+				planned.stream().map(PlannedSessionView::id).toList())
+			.stream()
+			.collect(Collectors.toMap(LoggedSession::plannedSessionId, Function.identity()));
+		var currentMax = new HashMap<UUID, Optional<BigDecimal>>();
+		Function<UUID, Optional<BigDecimal>> maxOf = exerciseId -> currentMax.computeIfAbsent(exerciseId,
+				id -> maxes.current(athleteId, id));
+		return planned.stream()
+			.map(session -> AthleteSession.of(session, maxOf, Optional.ofNullable(logged.get(session.id()))))
+			.toList();
+	}
+
+	/**
+	 * Records what the athlete did for a planned session of their plan, linked to the version it follows
+	 * now. The session then keeps that version (R2). A second log answers 409: change it with
+	 * {@link #correct}.
+	 */
+	@Transactional
+	LogView log(UUID athleteId, UUID plannedSessionId, List<LoggedSet> sets) {
+		var now = clock.instant();
+		// Waits for a publication in progress, so the log links to the version the session follows.
+		var planned = plans.markLogged(athleteId, plannedSessionId, now).orElseThrow(ResourceNotFound::new);
+		requirePlannedExercises(planned, sets);
+		if (logs.existsByPlannedSessionId(plannedSessionId)) {
+			throw alreadyLogged();
+		}
+		LoggedSession log;
+		try {
+			log = logs.saveAndFlush(new LoggedSession(athleteId, planned, sets, now));
+		}
+		catch (DataIntegrityViolationException simultaneousLog) {
+			throw alreadyLogged();
+		}
+		considerSets(athleteId, sets, now);
+		events.publishEvent(new SessionLogged(athleteId, planned.id(), planned.programId(), planned.version(),
+				sets.size(), setsPlanned(planned), planned.on(), now));
+		return LogView.of(log);
+	}
+
+	/** Replaces the logged sets until the correction window closes (R6). The log keeps its version (R2). */
+	@Transactional
+	LogView correct(UUID athleteId, UUID plannedSessionId, List<LoggedSet> sets) {
+		var log = logs.findByAthleteIdAndPlannedSessionId(athleteId, plannedSessionId)
+			.orElseThrow(ResourceNotFound::new);
+		if (!CorrectionWindow.DEFAULT.allows(log.loggedAt(), clock)) {
+			throw new ErrorResponseException(HttpStatus.CONFLICT, ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+					"This session was logged " + CorrectionWindow.DEFAULT.length().toHours()
+							+ " hours ago or more, so it is locked."),
+					null);
+		}
+		// A logged session no longer moves, so it is still planned on the day it was logged for (R2).
+		var planned = schedule.plannedFor(athleteId, log.plannedOn(), log.plannedOn())
+			.stream()
+			.filter(session -> session.id().equals(plannedSessionId))
+			.findFirst()
+			.orElseThrow(ResourceNotFound::new);
+		requirePlannedExercises(planned, sets);
+		var now = clock.instant();
+		log.correct(sets, now);
+		considerSets(athleteId, sets, now);
+		return LogView.of(log);
+	}
+
+	/** Each set may raise the athlete's max (R4). */
+	private void considerSets(UUID athleteId, List<LoggedSet> sets, Instant now) {
+		var today = LocalDate.ofInstant(now, clock.getZone());
+		sets.forEach(set -> maxes.considerSet(athleteId, set.exerciseId(), set.kg(), set.reps(), today));
+	}
+
+	private static void requirePlannedExercises(PlannedSessionView planned, List<LoggedSet> sets) {
+		var exercises = planned.exercises().stream().map(PlannedExerciseView::exerciseId).collect(Collectors.toSet());
+		if (!sets.stream().allMatch(set -> exercises.contains(set.exerciseId()))) {
+			throw badRequest("Each set's exercise must be one of the session's planned exercises.");
+		}
+	}
+
+	private static int setsPlanned(PlannedSessionView planned) {
+		return planned.exercises().stream().mapToInt(PlannedExerciseView::sets).sum();
+	}
+
+	private static ErrorResponseException alreadyLogged() {
+		return new ErrorResponseException(HttpStatus.CONFLICT, ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+				"This session is already logged. Correct it instead."), null);
+	}
+
+	private static ErrorResponseException badRequest(String detail) {
+		return new ErrorResponseException(HttpStatus.BAD_REQUEST,
+				ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail), null);
+	}
+
+	/** A planned session as the athlete sees it: each load computed (R3), and the log if there is one. */
+	record AthleteSession(UUID id, UUID programId, int version, int week, int session, LocalDate on,
+			boolean editedByHand, List<SessionExercise> exercises, LogView log) {
+
+		static AthleteSession of(PlannedSessionView planned, Function<UUID, Optional<BigDecimal>> maxOf,
+				Optional<LoggedSession> log) {
+			var exercises = planned.exercises().stream()
+				.map(exercise -> SessionExercise.of(exercise, maxOf.apply(exercise.exerciseId())))
+				.toList();
+			return new AthleteSession(planned.id(), planned.programId(), planned.version(), planned.week(),
+					planned.session(), planned.on(), planned.editedByHand(), exercises,
+					log.map(LogView::of).orElse(null));
+		}
+
+	}
+
+	record SessionExercise(UUID exerciseId, int sets, int reps, int restSeconds, LoadType loadType,
+			BigDecimal loadValue, Target target) {
+
+		static SessionExercise of(PlannedExerciseView planned, Optional<BigDecimal> currentMax) {
+			var load = TargetLoad.of(planned.loadType(), planned.loadValue(), currentMax, LoadIncrement.DEFAULT);
+			return new SessionExercise(planned.exerciseId(), planned.sets(), planned.reps(), planned.restSeconds(),
+					planned.loadType(), planned.loadValue(), Target.of(load));
+		}
+
+	}
+
+	/** The load to aim for. {@code NO_MAX}: a % of max with no max on the exercise, so no load (R3). */
+	record Target(Kind kind, BigDecimal value) {
+
+		enum Kind {
+			KG, RPE, NO_MAX
+		}
+
+		static Target of(TargetLoad load) {
+			return switch (load) {
+				case TargetLoad.Kilograms kg -> new Target(Kind.KG, kg.kg());
+				case TargetLoad.Rpe rpe -> new Target(Kind.RPE, rpe.rpe());
+				case TargetLoad.CannotCompute none -> new Target(Kind.NO_MAX, null);
+			};
+		}
+
+	}
+
+	/** A log, with the version it followed and when corrections stop (R6). */
+	record LogView(UUID plannedSessionId, int version, List<LoggedSet> sets, Instant loggedAt, Instant correctedAt,
+			Instant correctableUntil) {
+
+		static LogView of(LoggedSession log) {
+			return new LogView(log.plannedSessionId(), log.version(), log.sets(), log.loggedAt(), log.correctedAt(),
+					CorrectionWindow.DEFAULT.closesAt(log.loggedAt()));
+		}
+
+	}
+
+}

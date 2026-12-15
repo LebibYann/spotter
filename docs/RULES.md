@@ -11,7 +11,7 @@ When a rule changes, change this table, the code and the test in the same pull r
 | R3 | **Loads.** A load in % of max is computed from the athlete's current max, rounded to the increment (2.5 kg). | programs | V1 | `TargetLoadTests` |
 | R4 | **Estimated max.** After a set of 10 reps or fewer: 1RM = load × (1 + reps / 30) (Epley). The max kept is the latest test, unless the estimate exceeds it. | journal | V1 | `EstimatedMaxTests` |
 | R5 | **Adherence.** Sessions done / sessions planned, per week and per cycle. A session counts as done once half of its sets are logged. | tracking | V1 | to write |
-| R6 | **Correction.** An athlete can correct a session for 72 h, then it is locked. | journal | V1 | to write |
+| R6 | **Correction.** An athlete can correct a session for 72 h after logging it, then it is locked. | journal | V1 | `CorrectionWindowTests` |
 | R7 | **Alerts.** Two missed sessions in a week; a check-in not submitted 48 h after its due time; RPE ≥ 9.5 three sessions in a row. | tracking | V2 | to write |
 | R8 | **Automatic progression.** If every set of an exercise is done at or below the target RPE, the next planned load goes up one increment. | programs | V3 | to write |
 
@@ -21,6 +21,6 @@ When a rule changes, change this table, the code and the test in the same pull r
 - R2: a session edited by hand, then a new version: the edit stays. An edited session already logged keeps the edit.
 
 - R3: an athlete with no max for the exercise. The load cannot be computed; the API says so instead of inventing one.
-- R4: a set of 11 reps produces no estimate. An estimate equal to the max does not replace it.
+- R4: a set of 11 reps produces no estimate. An estimate equal to the max does not replace it. A set with no load (0 kg, such as a bodyweight set) produces no estimate.
 - R5: a session with an odd number of sets (5 sets: do 2 or 3 suffice?). See O3.
 - R6: at exactly 72 h, the session is locked.
