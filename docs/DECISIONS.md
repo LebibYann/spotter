@@ -84,13 +84,26 @@ These entries record the user's choices of 2026-12-15 on how athletes and coache
 
 **D33. Milestone 2 is split.** Milestone 2 keeps the coached path: sign-up for both roles, the directory, subscriptions, the program editor, per-athlete plans, logging and the coach's athlete page. Self-coached athletes and reviews (D28, D32) become milestone 3. Tracking and alerts move to milestone 4, the extras to milestone 5. Supersedes the "three versions" count in D3.
 
+## Program editor
+
+**D34. The program editor is nested reactive forms, with buttons to add, move and remove.** Settles T3. Both options were prototyped on the same program, one week of two sessions with exercises from the library, and given the same task: add an exercise to session 1, move one to session 2, change a set count. Observed on 2026-12-15, in Chrome through Playwright and in component tests:
+
+- Keyboard. CDK drag and drop 22.3.3 listens only to `mousedown` and `touchstart`. No drag item was reachable with Tab, and Space, arrows and Enter moved nothing. The Up, Down and Remove buttons of the forms prototype worked from the keyboard. A CDK editor needs those buttons anyway.
+- Mouse and touch. CDK drags worked with the mouse, and with touch at 390 px wide, from the library and between sessions. The drop position followed the pointer only roughly.
+- Tests. The forms prototype did the task in a component test driven through the DOM. In jsdom the same CDK drags changed nothing, because jsdom has no layout. A CDK editor is testable only in Playwright, or by calling its drop handler directly.
+- Typing. The CDK prototype kept the plan in one immutable signal, so each keystroke rebuilt the list (Angular warning NG0956) and the field lost focus. A fix needs a stable key for each item, and the API's plan has none. A form keeps one control per field.
+- Size. Built with `ng build`, the CDK prototype's lazy chunk was 58.84 kB (14.38 kB transferred), the forms one 2.93 kB (1.17 kB): the forms code is already loaded by the exercise library.
+- Types. One drop handler receives both library exercises and planned exercises, which needed a cast.
+
+The cost: moving an exercise to another session is a remove, then an add. Drag and drop can be added over the form arrays later if coaches ask for it.
+
 ## Decided by trial at the milestone
 
 **T1. Authentication.** Settled by D24: the API issues its own JWTs.
 
 **T2. Managed PostgreSQL.** Cloud SQL, Neon or another, at the cost of a portfolio project that sleeps most of the time. Trial at the deployment milestone (D25).
 
-**T3. Program editor.** CDK drag and drop or nested forms; prototype both at milestone 2.
+**T3. Program editor.** Settled by D34: nested reactive forms.
 
 ## Left to the user
 
