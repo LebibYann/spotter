@@ -6,7 +6,7 @@ When a rule changes, change this table, the code and the test in the same pull r
 
 | ID | Rule | Module | Version | Test |
 |---|---|---|---|---|
-| R1 | **Data ownership.** A coach sees and changes only their own athletes and programs. An athlete sees only their own data. Outside ownership: 404. | all | V1 | to write |
+| R1 | **Data ownership.** A coach sees and changes only their own athletes and programs. An athlete sees only their own data. Outside ownership: 404, through `ResourceNotFound`. | all | V1 | one access test per endpoint |
 | R2 | **Versions.** Publishing creates the next version, applied from the next session. A logged session stays linked to its version. | programs | V1 | to write |
 | R3 | **Loads.** A load in % of max is computed from the athlete's current max, rounded to the increment (2.5 kg). | programs | V1 | to write |
 | R4 | **Estimated max.** After a set of 10 reps or fewer: 1RM = load × (1 + reps / 30) (Epley). The max kept is the latest test, unless the estimate exceeds it. | journal | V1 | to write |

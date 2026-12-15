@@ -2,7 +2,7 @@
 
 How spotter is laid out and which boundaries hold. The reasons are in `docs/DECISIONS.md`.
 
-**Milestone 1 is under way.** `api/` and `web/` exist as a skeleton: a health endpoint, Flyway with no migration yet, a Testcontainers test and the Modulith verification. The six modules below are the target; each boundary says when it is built.
+**Milestone 2 is under way.** The six module packages exist, empty except for `identity`'s `GET /api/v1/me`. The shared kernel holds security, errors and API docs. Each boundary says when it is built.
 
 ## Layout
 
@@ -26,8 +26,20 @@ A modular monolith (D10) in six Spring Modulith modules, each one package under 
 | `journal` | logged sessions and sets, maxes, corrections, signed URLs (R4, R6) |
 | `tracking` | adherence, check-ins, alerts, batch jobs (R5, R7) |
 | `notification` | outgoing email |
+| `shared` | open to all (D27): `CurrentUser`, `Role`, `TokenIssuer`, `ResourceNotFound`, OpenAPI setup. No business rule. |
+
+A module keeps its public API in its root package and everything else in subpackages such as `internal`. Controllers live in `internal`: they are reached over HTTP, not by another module.
 
 The front end calls only the API. When an athlete logs a session, `journal` publishes an event; `tracking` recomputes and raises alerts; `notification` tells the coach (D11).
+
+## Front end
+
+```
+web/src/app/core/auth/   Session (the token), the interceptor that sends it, the role guard
+web/src/app/features/    one folder per area: home, sign-in, coach, athlete, admin
+```
+
+Each role has a lazy route group behind `requireRole`, in `features/<role>/<role>.routes.ts`. A feature adds its pages to its role's routes file and leaves `app.routes.ts` alone.
 
 ## Boundaries
 
@@ -36,9 +48,9 @@ Each boundary keeps a later choice cheap or a claim testable. Do not work around
 1. **A module uses only another module's public API.** Internal classes stay in an `internal` subpackage. The `ApplicationModules.verify()` test fails the build otherwise. Built at milestone 1. (D10)
 2. **Modules communicate through events, not direct calls, except reads through a public API.** (D11)
 3. **Business rules are pure functions, tested without Spring.** Everything arrives as an argument: no repository, no system clock (time arrives as a `Clock` or an argument). (R1 to R8)
-4. **Every request checks the role and the owner.** Outside ownership, 404. An access test per endpoint proves it. (D13)
+4. **Every request checks the role and the owner.** A controller takes `CurrentUser` as a parameter; no other code reads the security context. A query for an owned resource filters by owner, for example `findByIdAndCoachId`, and an empty result throws `ResourceNotFound`, so a stranger's resource and a missing one both answer 404. An access test per endpoint proves it. Built at milestone 2: `CurrentUser`, `ResourceNotFound`. (D13, D24)
 5. **A published version is read-only.** No endpoint or method changes it. (D6)
 6. **External data is validated where it enters** with Bean Validation: request bodies, configuration, Cloud Storage responses.
 7. **Secrets arrive through environment variables.** Never in the repository, never in an image.
 8. **Videos do not cross the API.** (D12)
-9. **The schema changes only through a new Flyway migration.** Migrations apply at startup. (D16)
+9. **The schema changes only through a new Flyway migration,** named by its creation time (D26). Migrations apply at startup. (D16)

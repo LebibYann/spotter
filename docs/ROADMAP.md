@@ -2,7 +2,7 @@
 
 Milestones and what makes each one done. A milestone is done when it works, not on a date.
 
-**One milestone at a time.** Do not start milestone N+1 until milestone N is done and deployed (D3). When something from a later milestone looks easy, file an issue and move on.
+**One milestone at a time.** Do not start milestone N+1 until milestone N is done (D3, D25). When something from a later milestone looks easy, file an issue and move on.
 
 IDs D, T, U and O point into `docs/DECISIONS.md`. R points into `docs/RULES.md`.
 
@@ -14,19 +14,19 @@ The docs, the conventions, the commit lint and CI.
 
 *What proved it (2026-12-15):* `scripts/check.sh` passed locally and in the CI run on `main`, and it rejected the four planted commit messages.
 
-## Milestone 1. The skeleton that deploys. In progress.
+## Milestone 1. The skeleton. Done.
 
-Monorepo with `api/` (Spring Boot) and `web/` (Angular), `docker compose up`, a health endpoint, Flyway, a first Testcontainers test, the Modulith verification, and deployment to Cloud Run and Cloudflare.
+Monorepo with `api/` (Spring Boot) and `web/` (Angular), `docker compose up`, a health endpoint, Flyway, a first Testcontainers test and the Modulith verification. Deployment moved to its own milestone (D25).
 
-*Done when:* a push to `main` passes CI, publishes the image and deploys the API and the front end, and the live page shows the API's status.
+*Done when:* a push to `main` passes CI, and `docker compose up` shows the API's status on the local page.
 
-*Decide here:* T1 (authentication), T2 (managed PostgreSQL).
+*What proved it (2026-12-15):* CI passed on `main` after the skeleton merged. `docker compose up --build` started all five services, and `/actuator/health` answered `UP` with the database `UP`, directly and through the web container. The foundations that follow set up T1 (D24), the module packages, migration names (D26) and the front-end shell.
 
-## Milestone 2. V1: the core
+## Milestone 2. V1: the core. In progress.
 
 Coach sign-up, athlete invitations, exercise library, program editor, versions, assignment, athlete log, athlete page for the coach.
 
-*Done when:* online, a coach creates a four-week program, assigns it to three athletes and publishes version 2; an athlete logs today's session with computed loads (R3); the coach sees adherence (R5). The Playwright journey proves it in CI. The R1 (isolation), R2 (versions) and publication concurrency tests pass. The README shows the GIF, the link and the demo accounts.
+*Done when:* on the local stack, a coach creates a four-week program, assigns it to three athletes and publishes version 2; an athlete logs today's session with computed loads (R3); the coach sees adherence (R5). The Playwright journey proves it in CI. The R1 (isolation), R2 (versions) and publication concurrency tests pass. The README shows the GIF and the demo accounts.
 
 *Decide here:* T3 (program editor), U1, U2.
 
@@ -41,3 +41,11 @@ Configurable weekly check-in, adherence per week and per cycle, alerts (R7), coa
 Automatic progression (R8), max retests, PDF export, observability (Micrometer, Prometheus, Grafana).
 
 *Done when:* each delivered extra has its test, and the Grafana dashboard shows real API metrics.
+
+## Deployment. Not scheduled.
+
+API on Cloud Run, front end on Cloudflare, managed PostgreSQL and Cloud Storage (D21). Deferred by D25.
+
+*Done when:* a push to `main` passes CI, publishes the image and deploys the API and the front end, and the live page shows the API's status.
+
+*Decide here:* T2 (managed PostgreSQL).
