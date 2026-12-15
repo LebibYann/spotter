@@ -10,6 +10,8 @@ describe('App toolbar', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([{ path: '**', children: [] }])] });
+    // The token lives in sessionStorage, which other specs may have filled.
+    TestBed.inject(Session).end();
     fixture = TestBed.createComponent(App);
     toolbar = (fixture.nativeElement as HTMLElement).querySelector('mat-toolbar')!;
   });
