@@ -97,6 +97,10 @@ These entries record the user's choices of 2026-12-15 on how athletes and coache
 
 The cost: moving an exercise to another session is a remove, then an add. Drag and drop can be added over the form arrays later if coaches ask for it.
 
+## Logging
+
+**D35. The journal marks a planned session logged through a direct call.** A logged session must stop following new versions (R2), and the flag lives in `programs`. An event from `journal` would need `programs` to listen to it, but `programs` is already a dependency of `journal` (`Schedule`, `TargetLoad`), so the modules would form a cycle, which Spring Modulith rejects. `journal` therefore calls `PlanLogging.markLogged` in the transaction that records the log. It locks the program row, then the session row, in the order publishing, assigning and hand edits use, so a publication or an edit either finishes first or waits and finds the session logged. This is the one write across modules outside events; it refines boundary 2 of `docs/ARCHITECTURE.md` (D11).
+
 ## Decided by trial at the milestone
 
 **T1. Authentication.** Settled by D24: the API issues its own JWTs.
