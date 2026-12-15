@@ -1,0 +1,102 @@
+<form class="form" [formGroup]="form" (ngSubmit)="save()">
+  @if (exercises.length === 0) {
+    <p class="empty">No exercise yet.</p>
+  }
+  @for (planned of exercises.controls; track planned; let i = $index) {
+    @let exercise = exerciseName(planned.controls.exerciseId.value);
+    <div class="planned" role="group" [attr.aria-label]="exercise" [formGroup]="planned">
+      <span class="name">{{ exercise }}</span>
+      <mat-form-field class="number">
+        <mat-label>Sets</mat-label>
+        <input matInput type="number" formControlName="sets" />
+        @if (planned.controls.sets.errors?.['server']; as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field class="number">
+        <mat-label>Reps</mat-label>
+        <input matInput type="number" formControlName="reps" />
+        @if (planned.controls.reps.errors?.['server']; as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field class="number">
+        <mat-label>Rest (s)</mat-label>
+        <input matInput type="number" formControlName="restSeconds" />
+        @if (planned.controls.restSeconds.errors?.['server']; as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field class="load-type">
+        <mat-label>Load in</mat-label>
+        <mat-select formControlName="loadType">
+          @for (type of loadTypes; track type) {
+            <mat-option [value]="type">{{ loadTypeLabels[type] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field class="number">
+        <mat-label>Load</mat-label>
+        <input matInput type="number" formControlName="loadValue" />
+        @if (planned.controls.loadValue.errors?.['server']; as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+      <div class="moves">
+        <button
+          mat-button
+          type="button"
+          [attr.aria-label]="'Move ' + exercise + ' up'"
+          [disabled]="i === 0"
+          (click)="move(i, -1)"
+        >
+          Up
+        </button>
+        <button
+          mat-button
+          type="button"
+          [attr.aria-label]="'Move ' + exercise + ' down'"
+          [disabled]="i === exercises.length - 1"
+          (click)="move(i, 1)"
+        >
+          Down
+        </button>
+        <button
+          mat-button
+          type="button"
+          [attr.aria-label]="'Remove ' + exercise"
+          (click)="remove(i)"
+        >
+          Remove
+        </button>
+      </div>
+    </div>
+  }
+
+  <div class="add">
+    <mat-form-field>
+      <mat-label>Exercise to add</mat-label>
+      <mat-select #pick>
+        @for (option of library(); track option.id) {
+          <mat-option [value]="option.id">{{ option.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <button mat-button type="button" (click)="add(pick.value)">Add exercise</button>
+  </div>
+
+  @if (problems().length > 0) {
+    <ul class="failure" role="alert">
+      @for (problem of problems(); track $index) {
+        <li>{{ problem }}</li>
+      }
+    </ul>
+  }
+
+  <div class="actions">
+    <button mat-flat-button type="submit" [disabled]="saving()">Save session</button>
+    <button mat-button type="button" [disabled]="saving()" (click)="cancelled.emit()">
+      Cancel
+    </button>
+  </div>
+</form>

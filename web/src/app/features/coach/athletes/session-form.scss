@@ -1,0 +1,38 @@
+.planned {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 0.5rem;
+  padding-top: 0.5rem;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.name {
+  flex: 1 1 100%;
+  font: var(--mat-sys-title-small);
+}
+
+.number {
+  width: 6rem;
+}
+
+.load-type {
+  width: 9rem;
+}
+
+.moves,
+.add,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.empty {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.failure {
+  color: var(--mat-sys-error);
+}

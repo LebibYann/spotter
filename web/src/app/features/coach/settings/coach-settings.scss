@@ -1,0 +1,36 @@
+h2 {
+  margin: 0;
+  font: var(--mat-sys-headline-medium);
+}
+
+h3 {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  max-width: 32rem;
+  margin-top: 1.5rem;
+
+  mat-form-field {
+    align-self: stretch;
+  }
+}
+
+.hint,
+.empty {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.note {
+  color: var(--mat-sys-primary);
+}
+
+.failure {
+  color: var(--mat-sys-error);
+}
