@@ -2,13 +2,13 @@
 
 **The program in force, and everything the athlete actually did. In one place.**
 
-spotter is a web platform where a coach builds training programs, assigns them to athletes and follows what they really do: sets, loads, RPE, check-ins, technique videos. No more stale PDF on WhatsApp: every published change creates a new version, and the athlete always sees the one in force.
+spotter is a web platform where athletes find a coach, subscribe, and follow the plan the coach builds for them, while the coach follows what they really do: sets, loads, RPE, check-ins, technique videos. No more stale PDF on WhatsApp: every published change creates a new version, and the athlete always sees the one in force.
 
 > In the gym, the *spotter* stands behind the bar during your set. They see everything, and step in when you start to fail.
 
 ## Status
 
-**Milestone 2: V1, the core.** The skeleton runs locally with sign-in by token; the features come next. Deployment waits for its own milestone. See the [roadmap](docs/ROADMAP.md).
+**Milestone 2: V1, the coached path.** The skeleton runs locally with sign-in by token; the features come next. Deployment waits for its own milestone. See the [roadmap](docs/ROADMAP.md).
 
 ## Run it locally
 

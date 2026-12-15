@@ -6,8 +6,8 @@ When a rule changes, change this table, the code and the test in the same pull r
 
 | ID | Rule | Module | Version | Test |
 |---|---|---|---|---|
-| R1 | **Data ownership.** A coach sees and changes only their own athletes and programs. An athlete sees only their own data. Outside ownership: 404, through `ResourceNotFound`. | all | V1 | one access test per endpoint |
-| R2 | **Versions.** Publishing creates the next version, applied from the next session. A logged session stays linked to its version. | programs | V1 | to write |
+| R1 | **Data ownership.** A coach sees and changes only their own programs, and an athlete's data only while that athlete is subscribed to them (D30) or, from milestone 3, during an open review of that period (D32). An athlete sees only their own data. Outside ownership: 404, through `ResourceNotFound`. | all | V1 | one access test per endpoint |
+| R2 | **Versions and per-athlete plans.** Publishing creates the next version. Each athlete's upcoming sessions move to it from the next session not yet logged, except sessions the coach edited by hand for that athlete, which stay as edited and are flagged (D31). A logged session keeps what was planned when it was done. | programs | V1 | to write |
 | R3 | **Loads.** A load in % of max is computed from the athlete's current max, rounded to the increment (2.5 kg). | programs | V1 | to write |
 | R4 | **Estimated max.** After a set of 10 reps or fewer: 1RM = load × (1 + reps / 30) (Epley). The max kept is the latest test, unless the estimate exceeds it. | journal | V1 | `EstimatedMaxTests` |
 | R5 | **Adherence.** Sessions done / sessions planned, per week and per cycle. A session counts as done once half of its sets are logged. | tracking | V1 | to write |
@@ -16,6 +16,9 @@ When a rule changes, change this table, the code and the test in the same pull r
 | R8 | **Automatic progression.** If every set of an exercise is done at or below the target RPE, the next planned load goes up one increment. | programs | V3 | to write |
 
 ## Edge cases to cover
+
+- R1: a coach whose athlete ended the subscription gets 404 on that athlete's data, including sessions logged while subscribed.
+- R2: a session edited by hand, then a new version: the edit stays. An edited session already logged keeps the edit.
 
 - R3: an athlete with no max for the exercise. The load cannot be computed; the API says so instead of inventing one.
 - R4: a set of 11 reps produces no estimate. An estimate equal to the max does not replace it.

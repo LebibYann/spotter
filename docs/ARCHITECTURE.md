@@ -20,9 +20,9 @@ A modular monolith (D10) in six Spring Modulith modules, each one package under 
 
 | Module | Role |
 |---|---|
-| `identity` | accounts, roles, invitations, JWTs |
+| `identity` | accounts, roles, coach profiles and settings, the directory, subscriptions, JWTs |
 | `exercises` | shared library and coach-specific exercises |
-| `programs` | drafts, frozen versions, assignments, load computation (R2, R3, R8) |
+| `programs` | drafts, frozen versions, assignments, per-athlete plans, load computation (R2, R3, R8) |
 | `journal` | logged sessions and sets, maxes, corrections, signed URLs (R4, R6) |
 | `tracking` | adherence, check-ins, alerts, batch jobs (R5, R7) |
 | `notification` | outgoing email |
