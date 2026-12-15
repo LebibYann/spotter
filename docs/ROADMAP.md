@@ -6,13 +6,15 @@ Milestones and what makes each one done. A milestone is done when it works, not 
 
 IDs D, T, U and O point into `docs/DECISIONS.md`. R points into `docs/RULES.md`.
 
-## Milestone 0. Setup. In progress.
+## Milestone 0. Setup. Done.
 
 The docs, the conventions, the commit lint and CI.
 
 *Done when:* `scripts/check.sh` passes locally and in CI, and the commit lint rejects planted messages.
 
-## Milestone 1. The skeleton that deploys
+*What proved it (2026-12-15):* `scripts/check.sh` passed locally and in the CI run on `main`, and it rejected the four planted commit messages.
+
+## Milestone 1. The skeleton that deploys. In progress.
 
 Monorepo with `api/` (Spring Boot) and `web/` (Angular), `docker compose up`, a health endpoint, Flyway, a first Testcontainers test, the Modulith verification, and deployment to Cloud Run and Cloudflare.
 
