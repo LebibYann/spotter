@@ -1,0 +1,45 @@
+<h2>Sign up</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <div class="role">
+    <span class="role-label" id="role-label">I am a</span>
+    <mat-button-toggle-group formControlName="role" aria-labelledby="role-label">
+      <mat-button-toggle value="COACH">Coach</mat-button-toggle>
+      <mat-button-toggle value="ATHLETE">Athlete</mat-button-toggle>
+    </mat-button-toggle-group>
+  </div>
+
+  <mat-form-field>
+    <mat-label>Name</mat-label>
+    <input matInput formControlName="name" autocomplete="name" />
+    @if (form.controls.name.errors?.['server']; as message) {
+      <mat-error>{{ message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field>
+    <mat-label>Email</mat-label>
+    <input matInput type="email" formControlName="email" autocomplete="email" />
+    @if (form.controls.email.errors?.['server']; as message) {
+      <mat-error>{{ message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field>
+    <mat-label>Password</mat-label>
+    <input matInput type="password" formControlName="password" autocomplete="new-password" />
+    @if (form.controls.password.errors?.['server']; as message) {
+      <mat-error>{{ message }}</mat-error>
+    }
+  </mat-form-field>
+
+  @if (failure(); as message) {
+    <p class="failure" role="alert">{{ message }}</p>
+  }
+
+  <button mat-flat-button type="submit" [disabled]="saving() || form.controls.role.value === null">
+    Create account
+  </button>
+</form>
+
+<p class="switch">Already have an account? <a routerLink="/sign-in">Sign in</a></p>
