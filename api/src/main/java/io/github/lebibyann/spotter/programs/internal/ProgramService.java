@@ -26,13 +26,15 @@ class ProgramService {
 	private final ProgramRepository programs;
 	private final ProgramVersionRepository versions;
 	private final ExerciseCatalog catalog;
+	private final AthletePlans plans;
 	private final Clock clock;
 
 	ProgramService(ProgramRepository programs, ProgramVersionRepository versions, ExerciseCatalog catalog,
-			Clock clock) {
+			AthletePlans plans, Clock clock) {
 		this.programs = programs;
 		this.versions = versions;
 		this.catalog = catalog;
+		this.plans = plans;
 		this.clock = clock;
 	}
 
@@ -79,22 +81,28 @@ class ProgramService {
 
 	/**
 	 * Freezes the draft as the next version. A draft revision is published once: a second attempt,
-	 * simultaneous or not, answers 409 (D7).
+	 * simultaneous or not, answers 409 (D7). The athletes' plans move to the new version in the same
+	 * transaction (R2).
 	 */
 	@Transactional
 	ProgramVersion publish(CurrentUser caller, UUID id) {
-		var program = get(caller, id);
+		requireCoach(caller);
+		// Locked, so an assignment made meanwhile is either moved here or copies this version.
+		var program = programs.findForUpdate(id, caller.id()).orElseThrow(ResourceNotFound::new);
 		versions.findByProgramIdAndDraftRevision(program.id(), program.revision()).ifPresent(published -> {
 			throw alreadyPublished(published.number());
 		});
 		requireUsableExercises(caller, program.draft());
 		var next = versions.latestNumber(program.id()) + 1;
+		ProgramVersion version;
 		try {
-			return versions.saveAndFlush(new ProgramVersion(program, next, clock.instant()));
+			version = versions.saveAndFlush(new ProgramVersion(program, next, clock.instant()));
 		}
 		catch (DataIntegrityViolationException simultaneousPublication) {
 			throw conflict("Another publication of this program finished first. Read it again.");
 		}
+		plans.follow(version);
+		return version;
 	}
 
 	/** An unknown exercise, or another coach's, cannot be planned. */

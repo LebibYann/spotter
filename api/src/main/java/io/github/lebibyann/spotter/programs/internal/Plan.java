@@ -1,5 +1,6 @@
 package io.github.lebibyann.spotter.programs.internal;
 
+import io.github.lebibyann.spotter.programs.LoadType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;

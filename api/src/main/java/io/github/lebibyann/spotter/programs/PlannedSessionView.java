@@ -1,0 +1,26 @@
+package io.github.lebibyann.spotter.programs;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * One session of an athlete's plan.
+ *
+ * @param version the program version the session was copied from
+ * @param week the session's week in that version, from 1
+ * @param session the session's place in its week, from 1
+ * @param on the date the session is planned for
+ * @param logged whether the athlete logged it: it keeps what was planned (R2)
+ * @param editedByHand whether the coach edited it for this athlete: new versions leave it as edited (D31)
+ */
+public record PlannedSessionView(UUID id, UUID programId, int version, int week, int session, LocalDate on,
+		List<PlannedExerciseView> exercises, boolean logged, boolean editedByHand) {
+
+	/** A load in {@link LoadType#PERCENT_OF_MAX} becomes kilograms through {@link TargetLoad} (R3). */
+	public record PlannedExerciseView(UUID exerciseId, int sets, int reps, int restSeconds, LoadType loadType,
+			BigDecimal loadValue) {
+	}
+
+}
