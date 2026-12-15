@@ -1,0 +1,20 @@
+.DS_Store
+.idea/
+*.iml
+.vscode/
+
+# Back-end (Maven)
+api/target/
+
+# Front-end (Angular)
+web/node_modules/
+web/dist/
+web/.angular/
+
+coverage/
+test-results/
+playwright-report/
+
+.env
+.env.*
+!.env.example
