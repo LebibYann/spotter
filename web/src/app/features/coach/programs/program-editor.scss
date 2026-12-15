@@ -1,0 +1,94 @@
+.back {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+
+  h2 {
+    margin: 0;
+    font: var(--mat-sys-headline-medium);
+  }
+}
+
+.actions,
+.moves,
+.add,
+.week-head,
+.session-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.week-head,
+.session-head {
+  justify-content: space-between;
+
+  h3,
+  h4 {
+    margin: 0;
+  }
+}
+
+.week {
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container);
+}
+
+.session {
+  margin: 0.5rem 0;
+  padding: 0.5rem 1rem;
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--mat-sys-surface);
+}
+
+.planned {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 0.5rem;
+  padding-top: 0.5rem;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.name {
+  flex: 1 1 100%;
+  font: var(--mat-sys-title-small);
+}
+
+.number {
+  width: 6rem;
+}
+
+.load-type {
+  width: 9rem;
+}
+
+.versions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 1.5rem;
+}
+
+.hint,
+.empty {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.note {
+  color: var(--mat-sys-primary);
+}
+
+.failure {
+  color: var(--mat-sys-error);
+}

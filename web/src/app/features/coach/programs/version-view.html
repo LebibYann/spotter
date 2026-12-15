@@ -1,0 +1,35 @@
+<a [routerLink]="['/coach/programs', id()]" class="back">Back to the draft</a>
+
+@if (version.error()) {
+  <p class="failure" role="alert">This version did not load. Reload the page to try again.</p>
+} @else if (version.hasValue()) {
+  @let shown = version.value();
+  <h2>Version {{ shown.number }}</h2>
+  <p class="meta">Published {{ shown.publishedAt | date: 'medium' }}. Read-only.</p>
+
+  @for (week of shown.weeks; track $index; let w = $index) {
+    <section class="week" [attr.aria-label]="'Week ' + (w + 1)">
+      <h3>Week {{ w + 1 }}</h3>
+      @for (session of week.sessions; track $index; let s = $index) {
+        <h4>Session {{ s + 1 }}</h4>
+        <ol class="exercises">
+          @for (planned of session.exercises; track $index) {
+            <li>
+              <span class="name">{{ exerciseName(planned.exerciseId) }}</span>
+              {{ planned.sets }} × {{ planned.reps }}, {{ planned.loadValue }}
+              {{ loadTypeLabels[planned.loadType] }}, {{ planned.restSeconds }} s rest
+            </li>
+          } @empty {
+            <li class="empty">No exercise.</li>
+          }
+        </ol>
+      } @empty {
+        <p class="empty">No session.</p>
+      }
+    </section>
+  } @empty {
+    <p class="empty">This version has no week.</p>
+  }
+} @else {
+  <p class="empty">Loading the version…</p>
+}

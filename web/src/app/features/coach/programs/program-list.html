@@ -1,0 +1,49 @@
+<header class="head">
+  <h2>Programs</h2>
+  <button mat-flat-button type="button" [disabled]="creating()" (click)="startCreating()">
+    New program
+  </button>
+</header>
+
+@if (creating()) {
+  <form class="editor" aria-label="New program" [formGroup]="form" (ngSubmit)="create()">
+    <mat-form-field>
+      <mat-label>Name</mat-label>
+      <input matInput formControlName="name" autocomplete="off" />
+      @if (form.controls.name.errors?.['server']; as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="saving()">Create program</button>
+    <button mat-button type="button" (click)="creating.set(false)">Cancel</button>
+    @if (failure(); as message) {
+      <p class="failure" role="alert">{{ message }}</p>
+    }
+  </form>
+}
+
+@if (programs.error()) {
+  <p class="failure" role="alert">The programs did not load. Reload the page to try again.</p>
+} @else if (programs.hasValue()) {
+  @let items = programs.value();
+  @if (items.length === 0) {
+    <p class="empty">No program yet. Create your first program.</p>
+  } @else {
+    <ul class="list">
+      @for (program of items; track program.id) {
+        <li class="row">
+          <a class="name" [routerLink]="program.id">{{ program.name }}</a>
+          <span class="status">
+            @if (program.latestVersion === null) {
+              Draft, never published
+            } @else {
+              Published, version {{ program.latestVersion }}
+            }
+          </span>
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  <p class="empty">Loading programs…</p>
+}
