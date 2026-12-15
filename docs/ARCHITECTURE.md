@@ -2,7 +2,7 @@
 
 How spotter is laid out and which boundaries hold. The reasons are in `docs/DECISIONS.md`.
 
-**Milestone 2 is under way.** The six module packages exist. `identity` holds coach and athlete sign-up, sign-in, `GET /api/v1/me`, coach profiles and settings, and the directory, and exposes `Coaches`; `exercises` serves the library and exposes `ExerciseCatalog`; `journal` keeps athletes' maxes (R4) and exposes `Maxes`; the others are empty. The shared kernel holds security, errors and API docs. Each boundary says when it is built.
+**Milestone 2 is under way.** The six module packages exist. `identity` holds coach and athlete sign-up, sign-in, `GET /api/v1/me`, coach profiles and settings, and the directory, and exposes `Coaches`; `exercises` serves the library and exposes `ExerciseCatalog`; `journal` keeps athletes' maxes (R4) and exposes `Maxes`; `programs` holds drafts and frozen versions (D6, D7); the others are empty. The shared kernel holds security, errors and API docs. Each boundary says when it is built.
 
 ## Layout
 
@@ -49,7 +49,7 @@ Each boundary keeps a later choice cheap or a claim testable. Do not work around
 2. **Modules communicate through events, not direct calls, except reads through a public API.** (D11)
 3. **Business rules are pure functions, tested without Spring.** Everything arrives as an argument: no repository, no system clock (time arrives as a `Clock` or an argument). (R1 to R8)
 4. **Every request checks the role and the owner.** A controller takes `CurrentUser` as a parameter; no other code reads the security context. A query for an owned resource filters by owner, for example `findByIdAndCoachId`, and an empty result throws `ResourceNotFound`, so a stranger's resource and a missing one both answer 404. An access test per endpoint proves it. Built at milestone 2: `CurrentUser`, `ResourceNotFound`. (D13, D24)
-5. **A published version is read-only.** No endpoint or method changes it. (D6)
+5. **A published version is read-only.** No endpoint or method changes it. Built at milestone 2: `ProgramVersion` is immutable and its repository only saves and reads. (D6)
 6. **External data is validated where it enters** with Bean Validation: request bodies, configuration, Cloud Storage responses.
 7. **Secrets arrive through environment variables.** Never in the repository, never in an image.
 8. **Videos do not cross the API.** (D12)
