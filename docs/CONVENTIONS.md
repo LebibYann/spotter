@@ -20,7 +20,8 @@ Everything is in English: code, docs, commits, issues, pull requests and interfa
 
 ## Angular
 
-- Standalone components, signals, routes per role.
+- Standalone components, signals, routes per role. A feature lives in `features/<area>/` and adds its routes to its role's routes file.
+- Unit tests sit beside the code as `*.spec.ts`. Use `fakeToken` from `core/auth/test-tokens.ts` to act as a role.
 - The front end holds no business rule: it shows what the API computes.
 
 ## Tests
@@ -29,10 +30,11 @@ Everything is in English: code, docs, commits, issues, pull requests and interfa
 - **Business rules are test-first.** The test encodes the rule from `docs/RULES.md`, then the code satisfies it.
 - **Never weaken a test to make it pass.**
 - Assert what a user of the code can observe, not how the code does it.
-- **Integration tests run on a real PostgreSQL** with Testcontainers, never H2.
+- **Integration tests run on a real PostgreSQL** with Testcontainers, never H2. Annotate them `@IntegrationTest`, so every test shares one context and one container. Call the API through `Api`: `api.anonymous()` sends no token, `api.as(userId, role)` signs one for any user.
+- **Business rules are unit tests without Spring.** They take a `Clock` or a time as an argument.
 - **Every endpoint has an access test:** the coach next door gets a 404.
 - **A gate that has never been seen to fail is not a gate.** `scripts/check.sh` proves that the commit lint rejects planted messages.
-- **Never change a committed migration.** Add a new one.
+- **Never change a committed migration.** Add a new one, named `V<yyyyMMddHHmm>__<what_it_does>.sql` (D26).
 
 ## Dependencies
 
@@ -56,6 +58,7 @@ The body says why, wrapped at 72 columns.
 
 ## Branches and pull requests
 
+- One worktree per agent or developer working at the same time. Run tests, not `docker compose up`, in parallel worktrees: two stacks collide on their ports.
 - `main` is the only long-lived branch. Branch from it as `type/slug`, for example `feat/program-versions`.
 - Update a branch by a rebase onto `origin/main`. Never merge `main` into it. The commit lint rejects merge commits.
 - The pull request title follows the commit format. The body follows `.github/pull_request_template.md`.

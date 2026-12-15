@@ -8,7 +8,7 @@ spotter is a web platform where a coach builds training programs, assigns them t
 
 ## Status
 
-**Milestone 1: the skeleton that deploys.** The API and the web app start and talk to each other; deployment comes next. See the [roadmap](docs/ROADMAP.md).
+**Milestone 2: V1, the core.** The skeleton runs locally with sign-in by token; the features come next. Deployment waits for its own milestone. See the [roadmap](docs/ROADMAP.md).
 
 ## Run it locally
 

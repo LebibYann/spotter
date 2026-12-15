@@ -1,14 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { App } from './app';
+import { Home } from './home';
 
-describe('App', () => {
+describe('Home', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [App],
+      imports: [Home],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
@@ -17,7 +17,7 @@ describe('App', () => {
   afterEach(() => http.verify());
 
   async function render(answer: (request: ReturnType<HttpTestingController['expectOne']>) => void) {
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(Home);
     answer(http.expectOne('/actuator/health'));
     await fixture.whenStable();
     return (fixture.nativeElement as HTMLElement).querySelector('.status')?.textContent?.trim();

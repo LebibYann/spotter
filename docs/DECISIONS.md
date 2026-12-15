@@ -60,11 +60,19 @@ Each entry says what is true now. Fix the wording of an entry by editing it. To 
 
 **D23. Everything is in English:** code, docs, commits, issues and interface copy.
 
+**D24. The API issues and verifies its own JWTs.** Spring Security signs tokens with HS256 and checks them as an OAuth2 resource server. One key, from the `SPOTTER_JWT_SECRET` environment variable, signs and verifies; the app refuses to start without 32 characters or more. A token carries the user's id as `sub` and the role as `role`, and lives 15 minutes. No external provider: the API is the only party that issues or reads tokens. Settles T1. (The user chose this on 2026-12-15.)
+
+**D25. Deployment waits.** Milestone 1 ends without deployment, and work moves to V1. The Cloud Run, Cloudflare and managed PostgreSQL work becomes its own milestone, scheduled later. Supersedes the part of D3 that requires V1 to be deployed before V2 starts. D21 still describes the target hosting. (The user chose this on 2026-12-15.)
+
+**D26. A migration's version is its creation time.** Files are named `V<yyyyMMddHHmm>__<what_it_does>.sql`, so branches written in parallel never collide on a version. Flyway runs with `out-of-order` on, because branches merge in any order. `scripts/check.sh` rejects any other name.
+
+**D27. A shared kernel, open to every module.** `shared` holds the caller's identity (`CurrentUser`, `Role`, `TokenIssuer`), error responses (`ResourceNotFound`) and the API docs setup. It holds no business rule. Everything else belongs to one of the six modules.
+
 ## Decided by trial at the milestone
 
-**T1. Authentication.** JWTs issued by the API itself (Spring Security + OAuth2 Resource Server on a local key) or an external provider. Trial at milestone 1.
+**T1. Authentication.** Settled by D24: the API issues its own JWTs.
 
-**T2. Managed PostgreSQL.** Cloud SQL, Neon or another, at the cost of a portfolio project that sleeps most of the time. Trial at milestone 1.
+**T2. Managed PostgreSQL.** Cloud SQL, Neon or another, at the cost of a portfolio project that sleeps most of the time. Trial at the deployment milestone (D25).
 
 **T3. Program editor.** CDK drag and drop or nested forms; prototype both at milestone 2.
 
@@ -76,7 +84,7 @@ Each entry says what is true now. Fix the wording of an entry by editing it. To 
 
 ## Open questions
 
-**O1. JWT lifetime and refresh.** "Short-lived" still needs a number.
+**O1. Token refresh.** D24 sets a 15-minute lifetime. Whether a refresh token keeps a user signed in longer is open; until then the user signs in again.
 
 **O2. Can a session that counts as done at half its sets (R5) still be completed after 72 h (R6)?**
 

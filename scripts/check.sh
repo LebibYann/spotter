@@ -24,7 +24,23 @@ printf 'feat(api): publish a new program version\n' >"$planted"
 scripts/commit-lint.sh --file "$planted"
 echo "accepted: feat(api): publish a new program version"
 
-# The next steps start running once the code exists, at milestone 1.
+# Parallel branches would collide on V2, V3... A timestamp version cannot collide (D26).
+migration_name='^V[0-9]{12}__[a-z0-9_]+\.sql$'
+step "Migration names"
+for name in V2__add_users.sql V202612151030__Add_users.sql V2026121510__add_users.sql; do
+	if printf '%s\n' "$name" | grep -Eq "$migration_name"; then
+		echo "The migration name check accepted '$name', which it must reject." >&2
+		exit 1
+	fi
+done
+bad=$(find api/src/main/resources/db/migration -name '*.sql' -exec basename {} \; | grep -Ev "$migration_name" || true)
+if [ -n "$bad" ]; then
+	echo "Name each migration V<yyyyMMddHHmm>__<what_it_does>.sql:" >&2
+	printf '    %s\n' $bad >&2
+	exit 1
+fi
+echo "every migration is named V<yyyyMMddHHmm>__<what_it_does>.sql"
+
 if [ -f api/pom.xml ]; then
 	step "Back end: build, tests, Modulith, JaCoCo"
 	(cd api && ./mvnw -B -ntp verify)
@@ -44,6 +60,10 @@ zero=0000000000000000000000000000000000000000
 case $range in
 "$zero"..*) range=${range#"$zero"..} ;;
 esac
+# A force-push replaces the old head, so the range has no base. Check the pushed commit alone.
+if [ -n "$range" ] && ! git cat-file -e "${range%%..*}^{commit}" 2>/dev/null; then
+	range=${range#*..}^!
+fi
 if [ -n "$range" ]; then
 	step "Commit messages ($range)"
 	scripts/commit-lint.sh "$range"

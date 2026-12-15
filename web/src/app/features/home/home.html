@@ -1,0 +1,7 @@
+<p class="status" [attr.data-status]="apiStatus()">
+  @switch (apiStatus()) {
+    @case ('checking') { Checking the API… }
+    @case ('up') { The API is up. }
+    @case ('down') { The API is unreachable. }
+  }
+</p>
