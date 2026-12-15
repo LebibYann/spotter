@@ -21,6 +21,6 @@ When a rule changes, change this table, the code and the test in the same pull r
 - R2: a session edited by hand, then a new version: the edit stays. An edited session already logged keeps the edit.
 
 - R3: an athlete with no max for the exercise. The load cannot be computed; the API says so instead of inventing one.
-- R4: a set of 11 reps produces no estimate. An estimate equal to the max does not replace it.
+- R4: a set of 11 reps produces no estimate. An estimate equal to the max does not replace it. A set with no load (0 kg, such as a bodyweight set) produces no estimate.
 - R5: a session with an odd number of sets (5 sets: do 2 or 3 suffice?). See O3.
 - R6: at exactly 72 h, the session is locked.
