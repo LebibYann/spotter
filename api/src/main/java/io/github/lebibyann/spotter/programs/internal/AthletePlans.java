@@ -194,6 +194,11 @@ class AthletePlans implements Schedule {
 		return sessions.findPlanned(athleteId, from, to).stream().map(AthletePlanSession::view).toList();
 	}
 
+	@Override
+	public List<PlannedSessionView> assignedBy(UUID coachId, UUID athleteId) {
+		return sessions.findPlanAssignedBy(coachId, athleteId).stream().map(AthletePlanSession::view).toList();
+	}
+
 	/**
 	 * The athlete keeps the plan; it stops following the former coach's new versions. The coach's
 	 * access ends through {@link Roster} (D30, R1).
