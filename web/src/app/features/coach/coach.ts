@@ -10,6 +10,8 @@ import { RouterLink } from '@angular/router';
     <nav>
       <a routerLink="exercises">Exercises</a>
       <a routerLink="programs">Programs</a>
+      <a routerLink="athletes">Athletes</a>
+      <a routerLink="settings">Settings</a>
     </nav>
   `,
 })

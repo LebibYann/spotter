@@ -1,0 +1,115 @@
+<h2>Athletes</h2>
+
+@if (roster.error()) {
+  <p class="failure" role="alert">The athletes did not load. Reload the page to try again.</p>
+} @else if (roster.hasValue()) {
+  @let pending = roster.value().pending;
+  @let active = roster.value().active;
+
+  @if (requestFailure(); as message) {
+    <p class="failure" role="alert">{{ message }}</p>
+  }
+
+  <section aria-label="Pending requests">
+    <h3>Pending requests</h3>
+    <ul class="list">
+      @for (request of pending; track request.id) {
+        <li class="row">
+          <span class="name">{{ request.athleteName }}</span>
+          <span class="date">Asked on {{ request.requestedAt | date: 'd MMM y' }}</span>
+          <span class="actions">
+            <button
+              mat-flat-button
+              type="button"
+              [attr.aria-label]="'Accept ' + request.athleteName"
+              [disabled]="answering() !== null"
+              (click)="respond(request.id, 'accept')"
+            >
+              Accept
+            </button>
+            <button
+              mat-button
+              type="button"
+              [attr.aria-label]="'Decline ' + request.athleteName"
+              [disabled]="answering() !== null"
+              (click)="respond(request.id, 'decline')"
+            >
+              Decline
+            </button>
+          </span>
+        </li>
+      } @empty {
+        <li class="empty">No pending request.</li>
+      }
+    </ul>
+  </section>
+
+  <section aria-label="Active athletes">
+    <h3>Active athletes</h3>
+    <ul class="list">
+      @for (subscription of active; track subscription.id) {
+        <li class="row">
+          <a class="name" [routerLink]="subscription.athleteId">{{ subscription.athleteName }}</a>
+          @if (subscription.startedAt) {
+            <span class="date">Since {{ subscription.startedAt | date: 'd MMM y' }}</span>
+          }
+        </li>
+      } @empty {
+        <li class="empty">No athlete yet. Accept a request to start coaching.</li>
+      }
+    </ul>
+  </section>
+
+  <section aria-label="Assign a program">
+    <h3>Assign a program</h3>
+    @if (active.length === 0) {
+      <p class="empty">Assign a program once you coach an athlete.</p>
+    } @else {
+      <form class="assign" [formGroup]="assignForm" (ngSubmit)="assign()">
+        <mat-form-field>
+          <mat-label>Program</mat-label>
+          <mat-select formControlName="programId">
+            @for (program of programs.value() ?? []; track program.id) {
+              @if (program.latestVersion !== null) {
+                <mat-option [value]="program.id"
+                  >{{ program.name }} (version {{ program.latestVersion }})</mat-option
+                >
+              }
+            }
+          </mat-select>
+          <mat-hint>Only published programs can be assigned.</mat-hint>
+        </mat-form-field>
+
+        <fieldset>
+          <legend>Athletes</legend>
+          @for (subscription of active; track subscription.id) {
+            <mat-checkbox
+              [checked]="assignForm.controls.athleteIds.value.includes(subscription.athleteId)"
+              (change)="toggleAthlete(subscription.athleteId, $event.checked)"
+              >{{ subscription.athleteName }}</mat-checkbox
+            >
+          }
+        </fieldset>
+
+        <mat-form-field>
+          <mat-label>Start date</mat-label>
+          <input matInput type="date" formControlName="startOn" />
+        </mat-form-field>
+
+        <button mat-flat-button type="submit" [disabled]="assigning() || assignForm.invalid">
+          Assign program
+        </button>
+        @let outcome = assignOutcome();
+        @if (outcome?.kind === 'assigned') {
+          <p class="note" role="status">
+            Assigned to {{ outcome.count }} {{ outcome.count === 1 ? 'athlete' : 'athletes' }}.
+          </p>
+        } @else if (outcome?.kind === 'failed') {
+          <p class="failure" role="alert">{{ outcome.message }}</p>
+        }
+      </form>
+    }
+  </section>
+} @else {
+  <p class="empty">Loading athletes…</p>
+}

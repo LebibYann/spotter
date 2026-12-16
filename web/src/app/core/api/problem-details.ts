@@ -20,3 +20,12 @@ function isFieldError(value: unknown): value is FieldError {
   const candidate = value as Partial<FieldError> | null;
   return typeof candidate?.field === 'string' && typeof candidate.message === 'string';
 }
+
+/** The `detail` of a Problem Details response, which says in words why the API refused, or the fallback. */
+export function problemDetail(error: unknown, fallback: string): string {
+  const text: unknown =
+    error instanceof HttpErrorResponse
+      ? (error.error as { detail?: unknown } | null)?.detail
+      : null;
+  return typeof text === 'string' ? text : fallback;
+}

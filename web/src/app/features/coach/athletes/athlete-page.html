@@ -1,0 +1,120 @@
+<a routerLink="/coach/athletes" class="back">All athletes</a>
+
+@if (notCoached()) {
+  <p class="failure" role="alert">
+    This athlete is not one of your active athletes. Go back to your athletes to pick another.
+  </p>
+} @else if (plan.error()) {
+  <p class="failure" role="alert">The athlete did not load. Reload the page to try again.</p>
+} @else if (plan.hasValue()) {
+  <header class="head">
+    <h2>{{ athlete()?.athleteName ?? 'Athlete' }}</h2>
+    @if (athlete()) {
+      <button mat-stroked-button type="button" [disabled]="ending()" (click)="confirmEnd()">
+        End subscription
+      </button>
+    }
+  </header>
+
+  @if (failure(); as message) {
+    <p class="failure" role="alert">{{ message }}</p>
+  }
+
+  <section aria-label="Plan">
+    <h3>Plan</h3>
+    @if (library.error()) {
+      <p class="failure" role="alert">
+        The exercise library did not load. Reload the page to see exercise names and to edit.
+      </p>
+    }
+    <ul class="sessions">
+      @for (session of plan.value().sessions; track session.id) {
+        <li class="session" [attr.aria-label]="'Session of ' + session.on">
+          <header class="session-head">
+            <h4>{{ session.on | date: 'EEE d MMM y' }}</h4>
+            <span class="where">
+              {{ programName(session) }}, version {{ session.version }}, week {{ session.week }},
+              session {{ session.session }}
+            </span>
+            <span class="flags">
+              @if (session.logged) {
+                <span class="flag logged">Logged</span>
+              }
+              @if (session.editedByHand) {
+                <span class="flag edited">Edited by hand</span>
+              }
+              @if (outdated().has(session.id)) {
+                <span class="flag outdated">Edited before the latest version</span>
+              }
+            </span>
+          </header>
+
+          @if (editing() === session.id) {
+            <app-session-form
+              [athleteId]="id"
+              [session]="session"
+              [library]="library.value() ?? []"
+              (saved)="edited()"
+              (cancelled)="editing.set(null)"
+              (logged)="loggedMeanwhile()"
+            />
+          } @else {
+            <ul class="exercises">
+              @for (exercise of session.exercises; track $index) {
+                <li>
+                  <span class="exercise">{{ exerciseName(exercise) }}</span>
+                  {{ exercise.sets }} × {{ exercise.reps }}, rest {{ exercise.restSeconds }} s,
+                  {{ load(exercise) }}
+                </li>
+              } @empty {
+                <li class="empty">No exercise planned.</li>
+              }
+            </ul>
+            @if (!session.logged) {
+              <div class="actions">
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="'Edit session of ' + session.on"
+                  [disabled]="library.hasValue() === false"
+                  (click)="editing.set(session.id)"
+                >
+                  Edit session
+                </button>
+                @if (session.editedByHand) {
+                  <button
+                    mat-button
+                    type="button"
+                    [attr.aria-label]="'Follow the program again on ' + session.on"
+                    (click)="dropEdit(session)"
+                  >
+                    Follow the program again
+                  </button>
+                }
+              </div>
+            }
+          }
+        </li>
+      } @empty {
+        <li class="empty">No session planned. Assign a program from the athletes page.</li>
+      }
+    </ul>
+  </section>
+
+  <section aria-label="Weekly adherence">
+    <h3>Weekly adherence</h3>
+    <p class="gap">
+      Not available yet. Adherence comes with tracking (issue #14). The plan above already shows
+      which sessions the athlete logged.
+    </p>
+  </section>
+
+  <section aria-label="Logged sessions and maxes">
+    <h3>Logged sessions and maxes</h3>
+    <p class="gap">
+      Not available yet. The API gives the coach no endpoint for an athlete's logged sets or maxes.
+    </p>
+  </section>
+} @else {
+  <p class="empty">Loading the athlete…</p>
+}

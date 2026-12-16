@@ -1,0 +1,68 @@
+<h2>Settings</h2>
+
+@switch (loading()) {
+  @case ('loading') {
+    <p class="empty">Loading your settings…</p>
+  }
+  @case ('failed') {
+    <p class="failure" role="alert">Your settings did not load. Reload the page to try again.</p>
+  }
+  @case ('ready') {
+    <form aria-label="Profile" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+      <h3>Profile</h3>
+      <p class="hint">Athletes see this in the coach directory.</p>
+      <mat-form-field>
+        <mat-label>Bio</mat-label>
+        <textarea matInput rows="4" formControlName="bio"></textarea>
+        @if (profileForm.controls.bio.errors?.['server']; as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Sports</mat-label>
+        <input matInput formControlName="sports" autocomplete="off" />
+        <mat-hint>Separate sports with commas, up to 10.</mat-hint>
+        @if (profileForm.controls.sports.errors?.['server']; as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="profileOutcome()?.kind === 'saving'">
+        Save profile
+      </button>
+      @let saved = profileOutcome();
+      @if (saved?.kind === 'saved') {
+        <p class="note" role="status">Profile saved.</p>
+      } @else if (saved?.kind === 'failed') {
+        <p class="failure" role="alert">{{ saved.message }}</p>
+      }
+    </form>
+
+    <form aria-label="Requests" [formGroup]="settingsForm" (ngSubmit)="saveSettings()">
+      <h3>Requests</h3>
+      <mat-form-field>
+        <mat-label>Maximum number of athletes</mat-label>
+        <input matInput type="number" formControlName="maxAthletes" />
+        <mat-hint>Leave empty for no limit.</mat-hint>
+        @if (settingsForm.controls.maxAthletes.errors?.['server']; as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-checkbox formControlName="acceptsSubscriptions">Take subscription requests</mat-checkbox>
+      <mat-checkbox formControlName="autoAccept"
+        >Accept requests automatically, up to the maximum</mat-checkbox
+      >
+      <mat-checkbox formControlName="acceptsExternalReviews"
+        >Take review requests from athletes I do not coach</mat-checkbox
+      >
+      <button mat-flat-button type="submit" [disabled]="settingsOutcome()?.kind === 'saving'">
+        Save settings
+      </button>
+      @let done = settingsOutcome();
+      @if (done?.kind === 'saved') {
+        <p class="note" role="status">Settings saved.</p>
+      } @else if (done?.kind === 'failed') {
+        <p class="failure" role="alert">{{ done.message }}</p>
+      }
+    </form>
+  }
+}
