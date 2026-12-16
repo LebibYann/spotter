@@ -15,6 +15,9 @@
     >
       <header>
         <h3>Week {{ session.week }}, session {{ session.session }}</h3>
+        @if (session.movedToVersion; as version) {
+          <app-version-badge [version]="version" />
+        }
         <span class="status" [attr.data-status]="statusOf(session)">{{
           statusLabels[statusOf(session)]
         }}</span>
@@ -59,6 +62,9 @@
               Week {{ session.week }}, session {{ session.session }} ·
               {{ session.exercises.length }}
               {{ session.exercises.length === 1 ? 'exercise' : 'exercises' }}
+              @if (session.movedToVersion; as version) {
+                <app-version-badge [version]="version" />
+              }
             </span>
             <span class="status" [attr.data-status]="statusOf(session)">{{
               statusLabels[statusOf(session)]

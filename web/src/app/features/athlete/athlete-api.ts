@@ -49,6 +49,8 @@ export interface AthleteSession {
   session: number;
   on: IsoDate;
   editedByHand: boolean;
+  /** The version a publication moved this upcoming session to, or null (D38). */
+  movedToVersion: number | null;
   exercises: SessionExercise[];
   log: SessionLog | null;
 }

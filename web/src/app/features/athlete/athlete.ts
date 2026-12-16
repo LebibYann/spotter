@@ -4,13 +4,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { AthleteSession, SessionApi } from './athlete-api';
 import { CurrentCoach } from './current-coach';
+import { VersionBadge } from './version-badge';
 import { exerciseLabel, ExerciseNames } from './exercise-names';
 import { dayLabel, describeTarget, isoDate, STATUS_LABELS, statusOf, weekOf } from './session-view';
 
 /** The athlete's home: today's session, then the week with each load the API computed. */
 @Component({
   selector: 'app-athlete',
-  imports: [CurrentCoach, MatButtonModule, RouterLink],
+  imports: [CurrentCoach, MatButtonModule, RouterLink, VersionBadge],
   templateUrl: './athlete.html',
   styleUrl: './athlete.scss',
 })
