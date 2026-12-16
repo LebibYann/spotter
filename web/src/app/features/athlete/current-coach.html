@@ -1,0 +1,39 @@
+<section class="coach" aria-label="Your coach">
+  @if (subscription.error()) {
+    <p class="failure" role="alert">Your coach did not load. Reload the page to try again.</p>
+  } @else if (subscription.hasValue()) {
+    @let current = subscription.value();
+    @if (current === null) {
+      <p>You have no coach yet.</p>
+      <a mat-flat-button routerLink="/athlete/coaches">Find a coach</a>
+    } @else if (current.status === 'ACTIVE') {
+      <p>
+        Your coach is <strong>{{ current.coachName }}</strong>, since
+        {{ current.startedAt | date: 'mediumDate' }}.
+      </p>
+      @if (confirmingEnd()) {
+        <div class="actions" role="group" aria-label="End subscription">
+          <span
+            >End your subscription with {{ current.coachName }}? They lose access to your log.</span
+          >
+          <button mat-flat-button type="button" (click)="end(current)">End subscription</button>
+          <button mat-button type="button" (click)="confirmingEnd.set(false)">Keep coach</button>
+        </div>
+      } @else {
+        <button mat-button type="button" (click)="endFailed.set(false); confirmingEnd.set(true)">
+          End subscription
+        </button>
+      }
+    } @else {
+      <p>
+        Your request to <strong>{{ current.coachName }}</strong> is pending.
+      </p>
+      <a mat-button routerLink="/athlete/coaches">Find another coach</a>
+    }
+    @if (endFailed()) {
+      <p class="failure" role="alert">The subscription was not ended. It may already have ended.</p>
+    }
+  } @else {
+    <p class="empty">Loading your coach…</p>
+  }
+</section>

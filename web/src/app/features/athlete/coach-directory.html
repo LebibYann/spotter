@@ -1,0 +1,60 @@
+<header class="head">
+  <h2>Find a coach</h2>
+</header>
+
+<mat-form-field class="search">
+  <mat-label>Search by name or sport</mat-label>
+  <input #box matInput type="search" autocomplete="off" (input)="search(box.value)" />
+</mat-form-field>
+
+@if (coaches.error()) {
+  <p class="failure" role="alert">The coaches did not load. Reload the page to try again.</p>
+} @else if (coaches.hasValue()) {
+  @let found = coaches.value();
+  @if (found.items.length === 0) {
+    <p class="empty">
+      @if (query()) {
+        No coach matches “{{ query() }}”.
+      } @else {
+        No coach is listed yet.
+      }
+    </p>
+  } @else {
+    <ul class="list">
+      @for (coach of found.items; track coach.id) {
+        <li class="row">
+          <div class="summary">
+            <a class="name" [routerLink]="coach.id">{{ coach.name }}</a>
+            @if (coach.sports.length > 0) {
+              <span class="sports">{{ coach.sports.join(', ') }}</span>
+            }
+          </div>
+          <span class="availability" [class.closed]="!coach.takesSubscriptions">
+            @if (coach.takesSubscriptions) {
+              Takes subscriptions
+            } @else {
+              Not taking subscriptions now
+            }
+          </span>
+        </li>
+      }
+    </ul>
+    @if (page() > 0 || hasNext(found)) {
+      <nav class="pages" aria-label="Pages">
+        <button mat-button type="button" [disabled]="page() === 0" (click)="page.set(page() - 1)">
+          Previous
+        </button>
+        <button
+          mat-button
+          type="button"
+          [disabled]="!hasNext(found)"
+          (click)="page.set(page() + 1)"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  }
+} @else {
+  <p class="empty">Loading coaches…</p>
+}

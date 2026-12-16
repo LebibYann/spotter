@@ -46,9 +46,17 @@ describe('AthleteHome', () => {
       )
       .flush({ sessions });
     http.expectOne((r) => r.url === '/api/v1/exercises').flush(SHARED_EXERCISES);
+    noCoach();
     await new Promise((resolve) => setTimeout(resolve, 0));
     harness.detectChanges();
     page = harness.routeNativeElement as HTMLElement;
+  }
+
+  /** The coach card above the home reads the subscription; its own spec covers what it shows. */
+  function noCoach(): void {
+    http
+      .expectOne('/api/v1/athlete/subscription')
+      .flush(null, { status: 404, statusText: 'Not Found' });
   }
 
   const today = () => page.querySelector('article.today');
@@ -172,6 +180,7 @@ describe('AthleteHome', () => {
       .expectOne((r) => r.url === '/api/v1/athlete/sessions')
       .flush(null, { status: 500, statusText: 'Server Error' });
     http.expectOne((r) => r.url === '/api/v1/exercises').flush(SHARED_EXERCISES);
+    noCoach();
     await new Promise((resolve) => setTimeout(resolve, 0));
     harness.detectChanges();
 

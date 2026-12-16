@@ -1,0 +1,45 @@
+<a class="back" routerLink="/athlete/coaches">All coaches</a>
+
+@if (coach.error()) {
+  <p class="failure" role="alert">This coach was not found.</p>
+} @else if (coach.hasValue() && !current.isLoading()) {
+  @let profile = coach.value();
+  <h2>{{ profile.name }}</h2>
+  @if (profile.sports.length > 0) {
+    <p class="sports">{{ profile.sports.join(', ') }}</p>
+  }
+  @if (profile.bio) {
+    <p class="bio">{{ profile.bio }}</p>
+  }
+
+  <section class="request" aria-label="Subscription">
+    @if (withThisCoach(); as subscription) {
+      @if (subscription.status === 'ACTIVE') {
+        <p class="state">You are coached by {{ profile.name }}.</p>
+      } @else {
+        <p class="state">Your request is pending. {{ profile.name }} has not answered yet.</p>
+      }
+    } @else {
+      @if (!profile.takesSubscriptions) {
+        <p class="state">{{ profile.name }} is not taking subscriptions now.</p>
+      } @else if (replaced(); as other) {
+        <p class="state">
+          If {{ profile.name }} accepts, your subscription with {{ other.coachName }} ends.
+        </p>
+      }
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="!profile.takesSubscriptions || sending()"
+        (click)="subscribe()"
+      >
+        Subscribe
+      </button>
+      @if (failure(); as message) {
+        <p class="failure" role="alert">{{ message }}</p>
+      }
+    }
+  </section>
+} @else {
+  <p class="empty">Loading the profile…</p>
+}
