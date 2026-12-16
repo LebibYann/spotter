@@ -8,6 +8,7 @@ import java.util.UUID;
 /**
  * One session of an athlete's plan.
  *
+ * @param assignmentId the assignment that put the session in the plan
  * @param version the program version the session was copied from, or the latest version when the coach
  *     last edited it by hand
  * @param week the session's week in that version, from 1
@@ -16,7 +17,7 @@ import java.util.UUID;
  * @param logged whether the athlete logged it: it keeps what was planned (R2)
  * @param editedByHand whether the coach edited it for this athlete: new versions leave it as edited (D31)
  */
-public record PlannedSessionView(UUID id, UUID programId, int version, int week, int session, LocalDate on,
+public record PlannedSessionView(UUID id, UUID assignmentId, UUID programId, int version, int week, int session, LocalDate on,
 		List<PlannedExerciseView> exercises, boolean logged, boolean editedByHand) {
 
 	/** A load in {@link LoadType#PERCENT_OF_MAX} becomes kilograms through {@link TargetLoad} (R3). */

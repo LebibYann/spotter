@@ -6,7 +6,8 @@ import java.util.UUID;
 
 /**
  * An athlete logged a planned session, for {@code tracking} (D11). Sets logged against sets planned is
- * what adherence counts (R5).
+ * what adherence counts (R5). Published on the first log only; a correction publishes
+ * {@link SessionCorrected}.
  *
  * @param version the program version the session followed when it was logged (R2)
  * @param on the date the session was planned for

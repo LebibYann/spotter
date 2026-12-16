@@ -1,6 +1,7 @@
 package io.github.lebibyann.spotter.journal.internal;
 
 import io.github.lebibyann.spotter.journal.Maxes;
+import io.github.lebibyann.spotter.journal.SessionCorrected;
 import io.github.lebibyann.spotter.journal.SessionLogged;
 import io.github.lebibyann.spotter.programs.LoadIncrement;
 import io.github.lebibyann.spotter.programs.LoadType;
@@ -123,6 +124,7 @@ class SessionLogService {
 		var now = clock.instant();
 		log.correct(sets, now);
 		considerSets(athleteId, sets, now);
+		events.publishEvent(new SessionCorrected(athleteId, plannedSessionId, sets.size(), setsPlanned(planned), now));
 		return LogView.of(log);
 	}
 

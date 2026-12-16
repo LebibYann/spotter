@@ -128,7 +128,7 @@ class AthletePlanSession {
 			.map(e -> new PlannedExerciseView(e.exerciseId(), e.sets(), e.reps(), e.restSeconds(), e.loadType(),
 				e.loadValue()))
 			.toList();
-		return new PlannedSessionView(id, programId, version, week, session, plannedOn, exercises, loggedAt != null,
+		return new PlannedSessionView(id, assignmentId, programId, version, week, session, plannedOn, exercises, loggedAt != null,
 			editedAt != null);
 	}
 
