@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
 
 /**
  * The one-click demo sign-in on seeded demo data, reset so one visitor's changes do not stay (D39,
@@ -66,6 +67,7 @@ class DemoTests {
 		coach.post().uri("/api/v1/programs").body(Map.of("name", "A visitor's program")).retrieve().toBodilessEntity();
 		coach.put().uri("/api/v1/coach/profile").body(Map.of("bio", "Changed", "sports", List.of("Rowing")))
 			.retrieve().toBodilessEntity();
+		logTodaysSession(athlete);
 		var subscription = athlete.get().uri("/api/v1/athlete/subscription").retrieve().body(JsonNode.class);
 		athlete.post().uri("/api/v1/subscriptions/" + subscription.get("id").asString() + "/end").retrieve()
 			.toBodilessEntity();
@@ -100,6 +102,20 @@ class DemoTests {
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
 	}
 
+	/** Logs the first session not yet logged with one set of its first exercise. */
+	private static void logTodaysSession(RestClient athlete) {
+		for (var session : athlete.get().uri("/api/v1/athlete/plan").retrieve().body(JsonNode.class).get("sessions")) {
+			if (!session.get("logged").asBoolean()) {
+				var exercise = session.get("exercises").get(0).get("exerciseId").asString();
+				var response = athlete.post().uri("/api/v1/athlete/sessions/" + session.get("id").asString() + "/log")
+					.body(Map.of("sets", List.of(Map.of("exerciseId", exercise, "kg", 50, "reps", 5, "rpe", 7))))
+					.retrieve().toBodilessEntity();
+				assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+				return;
+			}
+		}
+	}
+
 	private RestClient demo(String role) {
 		var response = api.anonymous().post().uri("/api/v1/auth/demo/" + role).retrieve().toEntity(JsonNode.class);
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -120,8 +136,10 @@ class DemoTests {
 			.forEach(program -> programs.add(program.get("name").asString() + " v" + program.get("latestVersion").asInt()));
 		var athletes = coach.get().uri("/api/v1/coach/subscriptions?status=ACTIVE").retrieve().body(JsonNode.class).size();
 		var athleteId = me(athlete).get("id").asString();
-		var plan = coach.get().uri("/api/v1/athletes/" + athleteId + "/plan").retrieve().body(JsonNode.class)
-			.get("sessions");
+		// Once the athlete ends the subscription, the coach no longer reads their plan (R1).
+		var coachView = coach.get().uri("/api/v1/athletes/" + athleteId + "/plan").retrieve().toEntity(JsonNode.class);
+		var plan = coachView.getStatusCode().is2xxSuccessful() ? coachView.getBody().get("sessions")
+			: JsonNodeFactory.instance.arrayNode();
 		var edited = 0;
 		var logged = 0;
 		for (var session : plan) {
