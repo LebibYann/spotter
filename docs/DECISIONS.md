@@ -103,7 +103,7 @@ The cost: moving an exercise to another session is a remove, then an add. Drag a
 
 ## Demo
 
-**D41. The demo is a module that seeds through the API and resets by erasing what the demo accounts own.** Implements D39. *Proposed in the pull request for #46: it adds an exception to boundary 5, which the project owner approves.*
+**D41. The demo is a module that seeds through the API and resets by erasing what the demo accounts own.** Implements D39. *Approved by the project owner: it adds the one exception to boundary 5.*
 
 - **Switch.** `spotter.demo.enabled`, off by default and in every test except the demo's own. Off, the demo sign-in routes, the demo accounts service and the resets do not exist. The compose stack turns it on.
 - **Accounts.** `account.demo` flags the four seeded accounts, found by fixed `.invalid` emails (RFC 2606, no mailbox can hold them). Each gets the hash of a random password that is then forgotten, and password sign-in refuses a demo account whatever is sent. The demo sign-in reaches only flagged accounts. If a demo email belongs to an account that is not flagged, the start fails instead of taking it over.
