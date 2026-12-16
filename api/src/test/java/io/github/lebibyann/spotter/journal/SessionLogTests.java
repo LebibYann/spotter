@@ -94,6 +94,40 @@ class SessionLogTests {
 	}
 
 	@Test
+	void aSessionANewVersionMovedSaysToWhichVersion() {
+		var athlete = coachedAthleteWithAProgram();
+		assertThat(sessions(athlete, TODAY, TODAY.plusDays(3)))
+			.allSatisfy(session -> assertThat(session.get("movedToVersion").isNull()).isTrue());
+
+		athlete.coach().publish(program(athlete), 500);
+
+		assertThat(sessions(athlete, TODAY, TODAY.plusDays(3)))
+			.extracting(session -> session.get("version").asInt(), session -> session.get("movedToVersion").asInt())
+			.containsExactly(tuple(2, 2), tuple(2, 2));
+
+		athlete.coach().publish(program(athlete), 1000);
+
+		assertThat(sessions(athlete, TODAY, TODAY.plusDays(3)))
+			.extracting(session -> session.get("movedToVersion").asInt())
+			.containsExactly(3, 3);
+	}
+
+	@Test
+	void aSessionLoggedOrEditedByHandShowsNoMove() {
+		var athlete = coachedAthleteWithAProgram();
+		var today = todaysSession(athlete);
+		var later = UUID.fromString(sessions(athlete, TODAY.plusDays(3), TODAY.plusDays(3)).getFirst().get("id").asString());
+		assertThat(log(athlete, today, sets(squat(), "120", 5, "8.5")).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+		assertThat(editSession(athlete, later, 90).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+		athlete.coach().publish(program(athlete), 500);
+
+		assertThat(sessions(athlete, TODAY, TODAY.plusDays(3)))
+			.extracting(session -> session.get("version").asInt(), session -> session.get("movedToVersion").isNull())
+			.containsExactly(tuple(1, true), tuple(1, true));
+	}
+
+	@Test
 	void eachSetGoesThroughTheEstimatedMax() {
 		var athlete = coachedAthleteWithAProgram();
 		recordMax(athlete, squat(), "130");

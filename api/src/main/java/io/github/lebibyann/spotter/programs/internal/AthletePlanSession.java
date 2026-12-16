@@ -56,6 +56,9 @@ class AthletePlanSession {
 	@Column(name = "edited_at")
 	private Instant editedAt;
 
+	@Column(nullable = false)
+	private boolean moved;
+
 	protected AthletePlanSession() {
 	}
 
@@ -66,11 +69,19 @@ class AthletePlanSession {
 		this.programId = assignment.programId();
 		this.week = dated.week();
 		this.session = dated.session();
-		moveTo(version, dated);
+		take(version, dated);
 	}
 
-	/** Takes a new version's content and date (R2). Only {@link VersionMove} decides when. */
+	/**
+	 * Takes a new version's content and date (R2). Only {@link VersionMove} decides when. The athlete
+	 * sees that it moved (D38).
+	 */
 	void moveTo(int version, DatedSession dated) {
+		take(version, dated);
+		this.moved = true;
+	}
+
+	private void take(int version, DatedSession dated) {
 		this.version = version;
 		this.plannedOn = dated.on();
 		this.content = dated.content();
@@ -84,6 +95,8 @@ class AthletePlanSession {
 		this.version = latestVersion;
 		this.content = content;
 		this.editedAt = at;
+		// The coach's content is no version's, so dropping the edit later must not show a stale move.
+		this.moved = false;
 	}
 
 	/** The session follows new versions again (R2). */
@@ -129,7 +142,7 @@ class AthletePlanSession {
 				e.loadValue()))
 			.toList();
 		return new PlannedSessionView(id, assignmentId, programId, version, week, session, plannedOn, exercises, loggedAt != null,
-			editedAt != null);
+			editedAt != null, moved && loggedAt == null && editedAt == null ? version : null);
 	}
 
 }

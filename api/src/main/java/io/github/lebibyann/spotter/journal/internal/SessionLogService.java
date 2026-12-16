@@ -173,7 +173,7 @@ class SessionLogService {
 
 	/** A planned session as the athlete sees it: each load computed (R3), and the log if there is one. */
 	record AthleteSession(UUID id, UUID programId, int version, int week, int session, LocalDate on,
-			boolean editedByHand, List<SessionExercise> exercises, LogView log) {
+			boolean editedByHand, Integer movedToVersion, List<SessionExercise> exercises, LogView log) {
 
 		static AthleteSession of(PlannedSessionView planned, Function<UUID, Optional<BigDecimal>> maxOf,
 				Optional<LoggedSession> log) {
@@ -181,7 +181,7 @@ class SessionLogService {
 				.map(exercise -> SessionExercise.of(exercise, maxOf.apply(exercise.exerciseId())))
 				.toList();
 			return new AthleteSession(planned.id(), planned.programId(), planned.version(), planned.week(),
-					planned.session(), planned.on(), planned.editedByHand(), exercises,
+					planned.session(), planned.on(), planned.editedByHand(), planned.movedToVersion(), exercises,
 					log.map(LogView::of).orElse(null));
 		}
 
