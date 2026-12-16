@@ -2,7 +2,7 @@
 
 How spotter is laid out and which boundaries hold. The reasons are in `docs/DECISIONS.md`.
 
-**Milestone 2 is under way.** The six module packages exist. `identity` holds coach and athlete sign-up, sign-in, `GET /api/v1/me`, coach profiles and settings, the directory and subscriptions, exposes `Coaches` and `Roster`, and publishes `SubscriptionStarted` and `SubscriptionEnded`; `exercises` serves the library and exposes `ExerciseCatalog`; `journal` keeps athletes' maxes (R4) and exposes `Maxes`, shows athletes their sessions with computed loads (R3) and marks those a new version moved (D38), records and corrects logged sessions (R6), lets a coach read their athlete's maxes and the logs of the sessions they assigned (R1), and publishes `SessionLogged` and `SessionCorrected`; `programs` holds drafts and frozen versions (D6, D7), assigns them as per-athlete plans that follow new versions (D31, R2), lets a coach edit one athlete's planned session, exposes `Schedule`, `PlanLogging` and the load rule `TargetLoad` (R3), and listens to `SubscriptionEnded`; `tracking` keeps the sets logged per session from `SessionLogged` and `SessionCorrected` and serves a coach their athlete's adherence (R5); `notification` is empty. The shared kernel holds security, errors and API docs. Each boundary says when it is built.
+**Milestone 2 is under way.** The seven module packages exist. `identity` holds coach and athlete sign-up, sign-in, `GET /api/v1/me`, coach profiles and settings, the directory and subscriptions, exposes `Coaches` and `Roster`, and publishes `SubscriptionStarted` and `SubscriptionEnded`; where the demo runs, it adds the demo sign-in, exposes `DemoAccounts` and publishes `DemoAccountsReset`, which `journal`, `programs`, `exercises` and `tracking` answer by deleting the demo accounts' rows; `demo` seeds and resets the demo data through the API (D41); `exercises` serves the library and exposes `ExerciseCatalog`; `journal` keeps athletes' maxes (R4) and exposes `Maxes`, shows athletes their sessions with computed loads (R3) and marks those a new version moved (D38), records and corrects logged sessions (R6), lets a coach read their athlete's maxes and the logs of the sessions they assigned (R1), and publishes `SessionLogged` and `SessionCorrected`; `programs` holds drafts and frozen versions (D6, D7), assigns them as per-athlete plans that follow new versions (D31, R2), lets a coach edit one athlete's planned session, exposes `Schedule`, `PlanLogging` and the load rule `TargetLoad` (R3), and listens to `SubscriptionEnded`; `tracking` keeps the sets logged per session from `SessionLogged` and `SessionCorrected` and serves a coach their athlete's adherence (R5); `notification` is empty. The shared kernel holds security, errors and API docs. Each boundary says when it is built.
 
 ## Layout
 
@@ -16,7 +16,7 @@ compose.yaml  PostgreSQL, Mailpit, fake-gcs-server, the API and the front end, l
 
 ## API modules
 
-A modular monolith (D10) in six Spring Modulith modules, each one package under `api/src/main/java/.../spotter/`.
+A modular monolith (D10) in seven Spring Modulith modules, each one package under `api/src/main/java/.../spotter/`.
 
 | Module | Role |
 |---|---|
@@ -26,6 +26,7 @@ A modular monolith (D10) in six Spring Modulith modules, each one package under 
 | `journal` | logged sessions and sets, maxes, corrections, signed URLs (R4, R6) |
 | `tracking` | adherence, check-ins, alerts, batch jobs (R5, R7) |
 | `notification` | outgoing email |
+| `demo` | seeds the demo data through the API and resets it, only where the demo runs (D39, D41) |
 | `shared` | open to all (D27): `CurrentUser`, `Role`, `TokenIssuer`, `ResourceNotFound`, OpenAPI setup. No business rule. |
 
 A module keeps its public API in its root package and everything else in subpackages such as `internal`. Controllers live in `internal`: they are reached over HTTP, not by another module.
@@ -49,7 +50,7 @@ Each boundary keeps a later choice cheap or a claim testable. Do not work around
 2. **Modules communicate through events, not direct calls, except reads through a public API, and `journal` marking a planned session logged through `PlanLogging` (D35).** (D11)
 3. **Business rules are pure functions, tested without Spring.** Everything arrives as an argument: no repository, no system clock (time arrives as a `Clock` or an argument). (R1 to R8)
 4. **Every request checks the role and the owner.** A controller takes `CurrentUser` as a parameter; no other code reads the security context. A query for an owned resource filters by owner, for example `findByIdAndCoachId`, and an empty result throws `ResourceNotFound`, so a stranger's resource and a missing one both answer 404. An access test per endpoint proves it. Built at milestone 2: `CurrentUser`, `ResourceNotFound`. (D13, D24)
-5. **A published version is read-only.** No endpoint or method changes it. Built at milestone 2: `ProgramVersion` is immutable and its repository only saves and reads. (D6)
+5. **A published version is read-only.** No endpoint or method changes it. The demo reset deletes the demo coach's versions with the rest of the demo (D41). Built at milestone 2: `ProgramVersion` is immutable and its repository only saves and reads. (D6)
 6. **External data is validated where it enters** with Bean Validation: request bodies, configuration, Cloud Storage responses.
 7. **Secrets arrive through environment variables.** Never in the repository, never in an image.
 8. **Videos do not cross the API.** (D12)

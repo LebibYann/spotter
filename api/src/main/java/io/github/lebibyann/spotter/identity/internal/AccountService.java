@@ -60,7 +60,8 @@ class AccountService implements Accounts {
 	String signIn(String email, String password) {
 		var account = accounts.findByEmail(EmailAddress.normalize(email));
 		var hash = account.map(Account::passwordHash).orElse(unknownAccountHash);
-		if (!passwords.matches(password, hash) || account.isEmpty()) {
+		// A demo account is signed in only by the demo sign-in (D41), whatever password is sent.
+		if (!passwords.matches(password, hash) || account.isEmpty() || account.get().isDemo()) {
 			throw problem(HttpStatus.UNAUTHORIZED, "The email or the password is wrong.");
 		}
 		return tokens.issue(account.get().id(), account.get().role());
