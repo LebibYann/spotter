@@ -14,7 +14,10 @@ export interface AthleteMaxes {
 export class AthleteLogApi {
   private readonly http = inject(HttpClient);
 
-  /** The planned sessions from `from` to `to`, both included, with their logs. 92 days at most. */
+  /**
+   * The sessions of the plans this coach assigned, from `from` to `to`, both included, with their
+   * logs. 92 days at most.
+   */
   sessions(athleteId: string, from: IsoDate, to: IsoDate): Observable<AthleteSession[]> {
     const params = new HttpParams().set('from', from).set('to', to);
     return this.http

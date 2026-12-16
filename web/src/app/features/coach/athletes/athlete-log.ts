@@ -40,8 +40,8 @@ function byExercise(session: AthleteSession): LoggedExercise[] {
 }
 
 /**
- * What the athlete logged, newest first and one period at a time, and their maxes with each one's
- * history. Read only.
+ * What the athlete logged on the plans this coach assigned, newest first and one period at a time,
+ * and all their maxes with each one's history. Read only.
  */
 @Component({
   selector: 'app-athlete-log',

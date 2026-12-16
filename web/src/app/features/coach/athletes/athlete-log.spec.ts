@@ -169,7 +169,9 @@ describe('AthleteLog', () => {
   it('says so when nothing is logged and no max is recorded', async () => {
     await open([session('x2', '2026-12-21', null)], { current: [], history: [] });
 
-    expect(page.textContent).toContain('No session logged from 23 Sep 2026 to 23 Dec 2026.');
+    expect(page.textContent).toContain(
+      'No session from your plans was logged from 23 Sep 2026 to 23 Dec 2026.',
+    );
     expect(page.textContent).toContain('No max recorded yet.');
   });
 
