@@ -28,6 +28,9 @@ class Account {
 	@Enumerated(EnumType.STRING)
 	private Role role;
 
+	/** A seeded demo account: signed in only by the demo sign-in, never with a password (D41). */
+	private boolean demo;
+
 	protected Account() {
 	}
 
@@ -48,12 +51,26 @@ class Account {
 		return new Account(email, passwordHash, name, Role.ATHLETE);
 	}
 
+	/**
+	 * @param email already normalized by {@link EmailAddress#normalize(String)}
+	 * @param passwordHash the hash of a random password nobody knows
+	 */
+	static Account demo(String email, String passwordHash, String name, Role role) {
+		var account = new Account(email, passwordHash, name, role);
+		account.demo = true;
+		return account;
+	}
+
 	UUID id() {
 		return id;
 	}
 
 	Role role() {
 		return role;
+	}
+
+	boolean isDemo() {
+		return demo;
 	}
 
 	String passwordHash() {

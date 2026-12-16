@@ -7,6 +7,7 @@ One word per thing, the same in code, interface copy and commits.
 | Coach | `Coach` | Creates exercises and programs, accepts subscriptions and follows their athletes. |
 | Athlete | `Athlete` | Has at most one coach at a time, or none. Follows a plan and logs what they do. |
 | Admin | `Admin` | Manages coach accounts and the shared library. |
+| Demo account | `DemoAccounts` | A seeded account every visitor of the demo shares. Signed in with one click, never with a password. |
 | Coach profile | `CoachProfile` | A coach's public entry in the directory: name, sports, bio, and what requests they take. |
 | Coach settings | `CoachSettings` | Maximum number of athletes, auto-accept, whether they take review requests from athletes they do not coach. |
 | Subscription | `Subscription` | An athlete's request to be coached: pending, active, declined or ended. |

@@ -62,7 +62,7 @@ class SubscriptionService implements Roster {
 	@Transactional
 	SubscriptionView request(CurrentUser caller, UUID coachId) {
 		requireRole(caller, Role.ATHLETE);
-		if (!lock(coachId, Role.COACH) || !lock(caller.id(), Role.ATHLETE)) {
+		if (!lock(coachId, Role.COACH) || !lock(caller.id(), Role.ATHLETE) || !sameWorld(coachId, caller.id())) {
 			throw new ResourceNotFound();
 		}
 		if (subscriptions.existsByAthleteIdAndCoachIdAndStatusIn(caller.id(), coachId,
@@ -180,6 +180,16 @@ class SubscriptionService implements Roster {
 		return jdbc.sql("select id from account where id = :id and role = :role for update")
 			.param("id", accountId).param("role", role.name())
 			.query(UUID.class).optional().isPresent();
+	}
+
+	/**
+	 * A demo account and a real one never meet (D41): every visitor shares the demo accounts, so a real
+	 * athlete coached by the demo coach would show their data to anyone, and the demo reset would delete it.
+	 */
+	private boolean sameWorld(UUID coachId, UUID athleteId) {
+		return jdbc.sql("select (select demo from account where id = :coach) = (select demo from account where id = :athlete)")
+			.param("coach", coachId).param("athlete", athleteId)
+			.query(Boolean.class).single();
 	}
 
 	private int activeAthletes(UUID coachId) {

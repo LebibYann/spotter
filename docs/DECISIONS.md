@@ -101,6 +101,17 @@ The cost: moving an exercise to another session is a remove, then an add. Drag a
 
 **D35. The journal marks a planned session logged through a direct call.** A logged session must stop following new versions (R2), and the flag lives in `programs`. An event from `journal` would need `programs` to listen to it, but `programs` is already a dependency of `journal` (`Schedule`, `TargetLoad`), so the modules would form a cycle, which Spring Modulith rejects. `journal` therefore calls `PlanLogging.markLogged` in the transaction that records the log. It locks the program row, then the session row, in the order publishing, assigning and hand edits use, so a publication or an edit either finishes first or waits and finds the session logged. This is the one write across modules outside events; it refines boundary 2 of `docs/ARCHITECTURE.md` (D11).
 
+## Demo
+
+**D41. The demo is a module that seeds through the API and resets by erasing what the demo accounts own.** Implements D39. *Approved by the project owner: it adds the one exception to boundary 5.*
+
+- **Switch.** `spotter.demo.enabled`, off by default and in every test except the demo's own. Off, the demo sign-in routes, the demo accounts service and the resets do not exist. The compose stack turns it on.
+- **Accounts.** `account.demo` flags the four seeded accounts, found by fixed `.invalid` emails (RFC 2606, no mailbox can hold them). Each gets the hash of a random password that is then forgotten, and password sign-in refuses a demo account whatever is sent. The demo sign-in reaches only flagged accounts. If a demo email belongs to an account that is not flagged, the start fails instead of taking it over.
+- **Separation.** A demo account and a real one never subscribe to each other: every visitor shares the demo coach, who would see a real athlete's data, and the reset would delete it.
+- **Seed.** The `demo` module calls the API over HTTP as the coach and the athletes would, with tokens from `TokenIssuer`. The data passes every rule and follows the modules as they change, with no new write API in another module and no SQL into another module's tables.
+- **Reset.** On start, so a fresh deployment has its data, then every `spotter.demo.reset-every` (an hour). `identity` keeps the accounts and their ids, publishes `DemoAccountsReset` inside its transaction, and each module deletes the rows it keeps for those accounts, `tracking`, then `journal`, then `programs`, because of the foreign keys. `programs` deletes the demo coach's versions: the one exception to boundary 5. A PostgreSQL advisory lock keeps two instances from seeding twice. Erase, then seed, ends in the same state whatever a visitor did.
+- **Rejected.** Emptying every table: on the wrong database it would delete real accounts. New demo accounts at each reset: the old data would grow, and the old coaches would stay in the directory. A SQL seed: it skips the rules and breaks when a schema changes.
+
 ## Decided by trial at the milestone
 
 **T1. Authentication.** Settled by D24: the API issues its own JWTs.

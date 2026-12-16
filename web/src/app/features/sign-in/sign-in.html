@@ -24,4 +24,12 @@
   <button mat-flat-button type="submit" [disabled]="saving()">Sign in</button>
 </form>
 
+@if (demo()) {
+  <section class="demo" aria-label="Demo">
+    <p>Or try spotter on demo data. It is reset regularly, so your changes do not stay.</p>
+    <button mat-stroked-button type="button" [disabled]="saving()" (click)="tryAs('COACH')">Try as coach</button>
+    <button mat-stroked-button type="button" [disabled]="saving()" (click)="tryAs('ATHLETE')">Try as athlete</button>
+  </section>
+}
+
 <p class="switch">No account yet? <a routerLink="/sign-up">Sign up</a></p>
