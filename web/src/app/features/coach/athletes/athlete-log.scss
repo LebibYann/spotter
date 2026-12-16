@@ -1,0 +1,66 @@
+h3 {
+  margin: 1.5rem 0 0.5rem;
+  font: var(--mat-sys-title-large);
+}
+
+.period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.list,
+.sets {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container);
+
+  h4 {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+  }
+}
+
+.when,
+.planned {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.when {
+  margin: 0;
+}
+
+.exercise {
+  padding: 0.25rem 0;
+}
+
+.name {
+  margin-right: 0.5rem;
+  font: var(--mat-sys-title-small);
+}
+
+.planned {
+  margin-right: 0.5rem;
+}
+
+.current {
+  margin: 0;
+}
+
+.empty {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.failure {
+  color: var(--mat-sys-error);
+}

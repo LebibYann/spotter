@@ -109,12 +109,7 @@
     </p>
   </section>
 
-  <section aria-label="Logged sessions and maxes">
-    <h3>Logged sessions and maxes</h3>
-    <p class="gap">
-      Not available yet. The API gives the coach no endpoint for an athlete's logged sets or maxes.
-    </p>
-  </section>
+  <app-athlete-log [athleteId]="id" [exerciseNames]="exerciseNames()" />
 } @else {
   <p class="empty">Loading the athlete…</p>
 }

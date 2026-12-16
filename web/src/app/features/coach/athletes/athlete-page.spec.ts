@@ -112,6 +112,12 @@ describe('AthletePage', () => {
     http.expectOne({ method: 'GET', url: '/api/v1/programs' }).flush([BLOCK]);
     http.expectOne((r) => r.url === '/api/v1/exercises').flush([SQUAT, BENCH]);
     await settle();
+    // What the athlete logged has its own tests, in athlete-log.spec.ts.
+    if (plan) {
+      http.expectOne((r) => r.url === '/api/v1/athletes/a2/sessions').flush({ sessions: [] });
+      http.expectOne('/api/v1/athletes/a2/maxes').flush({ current: [], history: [] });
+      await settle();
+    }
   }
 
   function answerPlan(plan: CoachPlan | null): void {
@@ -144,13 +150,10 @@ describe('AthletePage', () => {
     );
   });
 
-  it('marks where adherence, logged sets and maxes will go, without inventing numbers', async () => {
+  it('marks where adherence will go, without inventing numbers', async () => {
     await open();
 
     expect(text(page.querySelector('[aria-label="Weekly adherence"] .gap'))).toContain(
-      'Not available yet',
-    );
-    expect(text(page.querySelector('[aria-label="Logged sessions and maxes"] .gap'))).toContain(
       'Not available yet',
     );
   });
