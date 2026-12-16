@@ -11,6 +11,8 @@ interface MaxEntryRepository extends JpaRepository<MaxEntry, Long> {
 	/** Newest first: the first entry is the current max. */
 	List<MaxEntry> findByAthleteIdAndExerciseIdOrderByRecordedOnDescIdDesc(UUID athleteId, UUID exerciseId);
 
+	List<MaxEntry> findByAthleteIdOrderByRecordedOnDescIdDesc(UUID athleteId);
+
 	Optional<MaxEntry> findFirstByAthleteIdAndExerciseIdOrderByRecordedOnDescIdDesc(UUID athleteId,
 			UUID exerciseId);
 

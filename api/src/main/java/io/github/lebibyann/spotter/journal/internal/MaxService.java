@@ -9,7 +9,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Every query takes the athlete id, so an athlete only ever reaches their own maxes (R1). */
+/** Every query takes the athlete id; callers check who may ask for it (R1). */
 @Service
 @Transactional(readOnly = true)
 class MaxService implements Maxes {
@@ -43,6 +43,11 @@ class MaxService implements Maxes {
 
 	List<MaxEntry> history(UUID athleteId, UUID exerciseId) {
 		return entries.findByAthleteIdAndExerciseIdOrderByRecordedOnDescIdDesc(athleteId, exerciseId);
+	}
+
+	/** Every exercise's maxes, newest first. */
+	List<MaxEntry> history(UUID athleteId) {
+		return entries.findByAthleteIdOrderByRecordedOnDescIdDesc(athleteId);
 	}
 
 	private Optional<MaxEntry> currentEntry(UUID athleteId, UUID exerciseId) {

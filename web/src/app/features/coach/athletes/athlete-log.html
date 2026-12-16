@@ -1,0 +1,90 @@
+<section aria-label="Logged sessions">
+  <h3>Logged sessions</h3>
+  <div class="period">
+    <span>{{ period().from | date: 'd MMM y' }} to {{ period().to | date: 'd MMM y' }}</span>
+    <button mat-button type="button" (click)="back.set(back() + 1)">Earlier</button>
+    <button mat-button type="button" [disabled]="back() === 0" (click)="back.set(back() - 1)">
+      Later
+    </button>
+  </div>
+
+  @if (sessions.error()) {
+    <p class="failure" role="alert">
+      The logged sessions did not load. Reload the page to try again.
+    </p>
+  } @else if (sessions.hasValue()) {
+    <ul class="list">
+      @for (item of logged(); track item.session.id) {
+        <li class="card log" [attr.aria-label]="'Log of ' + item.session.on">
+          <h4>{{ item.session.on | date: 'EEE d MMM y' }}</h4>
+          <p class="when">
+            Week {{ item.session.week }}, session {{ item.session.session }} · logged
+            {{ item.log.loggedAt | date: 'd MMM, HH:mm' }}
+            @if (item.log.correctedAt) {
+              · corrected {{ item.log.correctedAt | date: 'd MMM, HH:mm' }}
+            }
+          </p>
+          @for (exercise of item.exercises; track exercise.exerciseId) {
+            <div class="exercise">
+              <span class="name">{{ name(exercise.exerciseId) }}</span>
+              @for (planned of exercise.planned; track $index) {
+                <span class="planned">
+                  Planned: {{ planned.sets }} × {{ planned.reps }} at {{ load(planned) }}
+                </span>
+              }
+              <ol class="sets">
+                @for (set of exercise.sets; track $index) {
+                  <li>{{ set.kg }} kg × {{ set.reps }} · RPE {{ set.rpe }}</li>
+                }
+              </ol>
+              @if (exercise.sets.length === 0) {
+                <span class="none">No set logged.</span>
+              }
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="empty">
+          No session from your plans was logged from {{ period().from | date: 'd MMM y' }} to
+          {{ period().to | date: 'd MMM y' }}.
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="empty">Loading the logged sessions…</p>
+  }
+</section>
+
+<section aria-label="Maxes">
+  <h3>Maxes</h3>
+  @if (maxes.error()) {
+    <p class="failure" role="alert">The maxes did not load. Reload the page to try again.</p>
+  } @else if (maxes.hasValue()) {
+    <ul class="list">
+      @for (item of currentMaxes(); track item.max.exerciseId) {
+        <li class="card max">
+          <p class="current">
+            <span class="name">{{ item.name }}</span>
+            {{ item.max.kg }} kg · {{ sourceLabels[item.max.source] }},
+            {{ item.max.on | date: 'd MMM y' }}
+          </p>
+          <details>
+            <summary>History</summary>
+            <ol>
+              @for (entry of item.history; track $index) {
+                <li>
+                  {{ entry.on | date: 'd MMM y' }} · {{ entry.kg }} kg ·
+                  {{ sourceLabels[entry.source] }}
+                </li>
+              }
+            </ol>
+          </details>
+        </li>
+      } @empty {
+        <li class="empty">No max recorded yet.</li>
+      }
+    </ul>
+  } @else {
+    <p class="empty">Loading the maxes…</p>
+  }
+</section>

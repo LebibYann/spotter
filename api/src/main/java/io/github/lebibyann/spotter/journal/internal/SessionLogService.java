@@ -60,10 +60,26 @@ class SessionLogService {
 
 	/** The athlete's planned sessions from {@code from} to {@code to}, both included, each with its log if any. */
 	List<AthleteSession> sessions(UUID athleteId, LocalDate from, LocalDate to) {
+		requireRange(from, to);
+		return withLogs(athleteId, schedule.plannedFor(athleteId, from, to));
+	}
+
+	/** Like {@link #sessions}, with only the plans this coach assigned: another coach's stay private (R1). */
+	List<AthleteSession> sessionsAssignedBy(UUID coachId, UUID athleteId, LocalDate from, LocalDate to) {
+		requireRange(from, to);
+		return withLogs(athleteId, schedule.assignedBy(coachId, athleteId)
+			.stream()
+			.filter(session -> !session.on().isBefore(from) && !session.on().isAfter(to))
+			.toList());
+	}
+
+	private static void requireRange(LocalDate from, LocalDate to) {
 		if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) >= MAX_DAYS) {
 			throw badRequest("Ask for " + MAX_DAYS + " days at most, with to on or after from.");
 		}
-		var planned = schedule.plannedFor(athleteId, from, to);
+	}
+
+	private List<AthleteSession> withLogs(UUID athleteId, List<PlannedSessionView> planned) {
 		var logged = logs.findByAthleteIdAndPlannedSessionIdIn(athleteId,
 				planned.stream().map(PlannedSessionView::id).toList())
 			.stream()
