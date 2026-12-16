@@ -104,6 +104,16 @@ describe('SessionPage', () => {
     expect(page.textContent).toContain('Plan: 3 × 5 · 80 kg');
   });
 
+  it('says a new version moved the session', async () => {
+    await open(session({ version: 3, movedToVersion: 3 }));
+    expect(page.querySelector('.head')!.textContent).toContain('Updated to version 3');
+  });
+
+  it('shows no badge on a session no version moved', async () => {
+    await open(session());
+    expect(page.querySelector('app-version-badge')).toBeNull();
+  });
+
   it('prefills the computed load of a % of max and the RPE of an RPE plan', async () => {
     await open(
       session({

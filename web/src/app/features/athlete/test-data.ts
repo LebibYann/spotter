@@ -31,6 +31,7 @@ export function session(overrides: Partial<AthleteSession> = {}): AthleteSession
     session: 1,
     on: '2026-12-15',
     editedByHand: false,
+    movedToVersion: null,
     exercises: [exercise()],
     log: null,
     ...overrides,

@@ -95,6 +95,23 @@ describe('AthleteHome', () => {
     expect(today()!.querySelector('a')!.textContent).toContain('Log this session');
   });
 
+  it('marks the sessions a new version moved, and only those', async () => {
+    await open([
+      session({ version: 2, movedToVersion: 2 }),
+      session({
+        id: 's1000000-0000-4000-8000-000000000002',
+        on: '2026-12-17',
+        session: 2,
+        movedToVersion: null,
+      }),
+    ]);
+
+    expect(today()!.textContent).toContain('Updated to version 2');
+    expect(
+      week().map((item) => item.querySelector('app-version-badge')?.textContent?.trim() ?? null),
+    ).toEqual(['Updated to version 2', null]);
+  });
+
   it('says a load cannot be computed when the athlete has no max, and shows no number for it', async () => {
     await open([
       session({

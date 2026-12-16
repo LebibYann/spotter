@@ -8,6 +8,7 @@ import { map } from 'rxjs';
 import { AthleteSession, SessionApi } from '../athlete-api';
 import { exerciseLabel, ExerciseNames } from '../exercise-names';
 import { dayLabel, describeTarget, instantLabel, isoDate, statusOf } from '../session-view';
+import { VersionBadge } from '../version-badge';
 import { ExerciseDraft, LIMITS, toLoggedSets, draftOf, touchAll } from './log-form';
 
 /**
@@ -16,7 +17,7 @@ import { ExerciseDraft, LIMITS, toLoggedSets, draftOf, touchAll } from './log-fo
  */
 @Component({
   selector: 'app-session-page',
-  imports: [MatButtonModule, ReactiveFormsModule, RouterLink],
+  imports: [MatButtonModule, ReactiveFormsModule, RouterLink, VersionBadge],
   templateUrl: './session-page.html',
   styleUrl: './session-page.scss',
 })

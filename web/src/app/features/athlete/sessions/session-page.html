@@ -10,6 +10,9 @@
     <header class="head">
       <h2>Week {{ current.week }}, session {{ current.session }}</h2>
       <p class="when">{{ dayLabel(current.on) }}</p>
+      @if (current.movedToVersion; as version) {
+        <app-version-badge [version]="version" />
+      }
     </header>
 
     @if (notice(); as message) {
