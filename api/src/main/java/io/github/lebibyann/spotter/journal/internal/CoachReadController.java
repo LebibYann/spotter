@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** An athlete's logs and maxes for their coach, shaped like the athlete's own endpoints. */
+/** An athlete's maxes and logged sessions for their coach, shaped like the athlete's own endpoints. */
 @RestController
 @RequestMapping("/api/v1/athletes/{athleteId}")
 class CoachReadController {

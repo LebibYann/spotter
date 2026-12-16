@@ -20,7 +20,10 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 
-/** A coach reads what an athlete they coach now logged, and their maxes. Anyone else gets 404 (R1). */
+/**
+ * A coach reads the maxes of an athlete they coach now, and the sessions of the plans that coach
+ * assigned. Anyone else gets 404 (R1).
+ */
 @IntegrationTest
 class CoachReadsTests {
 
@@ -49,6 +52,11 @@ class CoachReadsTests {
 			.isEqualTo(get(athlete.client(), ownSessionsUri(TODAY, TODAY.plusDays(6))).getBody());
 		var session = response.getBody().get("sessions").get(0);
 		assertThat(session.get("log").get("sets").get(0).get("kg").decimalValue()).isEqualByComparingTo("100");
+		// The only session is today's, so a range on either side of it holds none.
+		for (var uri : List.of(sessionsUri(athlete, TODAY.minusDays(2), TODAY.minusDays(1)),
+				sessionsUri(athlete, TODAY.plusDays(1), TODAY.plusDays(2)))) {
+			assertThat(get(coach.client(), uri).getBody().get("sessions")).as(uri).isEmpty();
+		}
 	}
 
 	@Test
@@ -102,21 +110,32 @@ class CoachReadsTests {
 	}
 
 	@Test
-	void theNewCoachReadsWhatWasLoggedUnderTheFormerOne() {
+	void theNewCoachSeesEveryMaxButNoSessionFromTheFormerCoachsPlan() {
 		var former = signUp("coaches", Role.COACH);
 		var athlete = signUp("athletes", Role.ATHLETE);
 		subscribe(athlete, former);
 		assignProgram(former, athlete);
-		log(athlete, todaysSession(athlete), squat(), "100");
+		recordMax(athlete, squat(), "150", TODAY.minusDays(7));
+		var formers = todaysSession(athlete);
+		log(athlete, formers, squat(), "100");
 
 		var next = signUp("coaches", Role.COACH);
 		subscribe(athlete, next);
 
+		assertThat(get(next.client(), sessionsUri(athlete, TODAY, TODAY)).getBody().get("sessions")).isEmpty();
+		var maxes = get(next.client(), maxesUri(athlete)).getBody();
+		assertThat(maxes.get("current")).hasSize(1);
+		assertThat(maxes.get("history")).extracting(max -> max.get("kg").asInt()).containsExactly(150);
+		assertNotFound(former, athlete);
+
+		assignProgram(next, athlete);
+
+		// The athlete now has both sessions today; the new coach sees only the one they assigned.
+		assertThat(get(athlete.client(), ownSessionsUri(TODAY, TODAY)).getBody().get("sessions")).hasSize(2);
 		var sessions = get(next.client(), sessionsUri(athlete, TODAY, TODAY)).getBody().get("sessions");
 		assertThat(sessions).hasSize(1);
-		assertThat(sessions.get(0).get("log").get("sets")).hasSize(1);
-		assertThat(get(next.client(), maxesUri(athlete)).getBody().get("current")).hasSize(1);
-		assertNotFound(former, athlete);
+		assertThat(sessions.get(0).get("id").asString()).isNotEqualTo(formers.toString());
+		assertThat(sessions.get(0).get("log").isNull()).isTrue();
 	}
 
 	@Test

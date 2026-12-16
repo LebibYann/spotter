@@ -12,8 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * What a coach reads of an athlete they coach now: all of it, including what was logged under a former
- * coach. Once the subscription ends, none of it (R1, D30).
+ * What a coach reads of an athlete they coach now: every max, and the sessions of the plans this coach
+ * assigned, so a former coach's sessions stay private. Once the subscription ends, none of it (R1, D30).
  */
 @Service
 @Transactional(readOnly = true)
@@ -31,7 +31,7 @@ class CoachReadService {
 
 	List<AthleteSession> sessions(CurrentUser caller, UUID athleteId, LocalDate from, LocalDate to) {
 		requireCoachOf(caller, athleteId);
-		return sessions.sessions(athleteId, from, to);
+		return sessions.sessionsAssignedBy(caller.id(), athleteId, from, to);
 	}
 
 	Maxima maxes(CurrentUser caller, UUID athleteId) {
