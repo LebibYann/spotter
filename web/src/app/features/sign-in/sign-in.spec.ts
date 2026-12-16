@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Role, Session } from '../../core/auth/session';
@@ -11,6 +11,7 @@ describe('SignIn', () => {
   let fixture: ComponentFixture<SignIn>;
   let page: HTMLElement;
   let navigate: ReturnType<typeof vi.spyOn>;
+  let demoProbe: TestRequest;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -22,6 +23,8 @@ describe('SignIn', () => {
     fixture = TestBed.createComponent(SignIn);
     page = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
+    // The page asks whether the demo runs. Left unanswered, it offers no demo.
+    demoProbe = http.expectOne({ method: 'GET', url: '/api/v1/auth/demo' });
   });
 
   afterEach(() => {
@@ -117,5 +120,33 @@ describe('SignIn', () => {
     await submit();
 
     http.expectOne('/api/v1/auth/sign-in').flush({ token: fakeToken('COACH') });
+  });
+
+  const demoButtons = () =>
+    Array.from(page.querySelectorAll<HTMLButtonElement>('.demo button')).map((b) => b.textContent?.trim());
+
+  it('offers no demo where the API has no demo route', async () => {
+    demoProbe.flush(null, { status: 404, statusText: 'Not Found' });
+    await settle();
+
+    expect(demoButtons()).toEqual([]);
+  });
+
+  it.each<[string, string, Role, string]>([
+    ['Try as coach', '/api/v1/auth/demo/coach', 'COACH', '/coach'],
+    ['Try as athlete', '/api/v1/auth/demo/athlete', 'ATHLETE', '/athlete'],
+  ])('where the demo runs, %s signs in with one click', async (label, url, role, home) => {
+    demoProbe.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    expect(demoButtons()).toEqual(['Try as coach', 'Try as athlete']);
+
+    Array.from(page.querySelectorAll<HTMLButtonElement>('.demo button')).find((b) => b.textContent?.trim() === label)!.click();
+    await settle();
+    const token = fakeToken(role);
+    http.expectOne({ method: 'POST', url }).flush({ token });
+    await settle();
+
+    expect(TestBed.inject(Session).accessToken()).toBe(token);
+    expect(navigate).toHaveBeenCalledWith(home);
   });
 });
