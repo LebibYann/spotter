@@ -1,0 +1,97 @@
+<a class="back" routerLink="/athlete">← Back to your week</a>
+<h2>Your maxes</h2>
+
+<form class="record" novalidate [formGroup]="form" (ngSubmit)="save()">
+  <h3>Record a tested max</h3>
+  <label>
+    <span class="field">Exercise</span>
+    <select formControlName="exerciseId">
+      <option value="" disabled>Choose an exercise</option>
+      @for (option of options(); track option.id) {
+        <option [value]="option.id">{{ option.name }}</option>
+      }
+    </select>
+  </label>
+  <div class="pair">
+    <label>
+      <span class="field">Max (kg)</span>
+      <input type="number" inputmode="decimal" step="any" formControlName="kg" />
+    </label>
+    <label>
+      <span class="field">Tested on</span>
+      <input type="date" formControlName="testedOn" />
+    </label>
+  </div>
+  @for (
+    control of [form.controls.exerciseId, form.controls.kg, form.controls.testedOn];
+    track $index
+  ) {
+    @if (control.errors?.['server']; as message) {
+      <p class="failure" role="alert">{{ message }}</p>
+    }
+  }
+  @if (form.touched && form.invalid) {
+    <p class="failure" role="alert">
+      Choose an exercise, a max above 0 kg and the day you tested it.
+    </p>
+  }
+  @if (failure(); as message) {
+    <p class="failure" role="alert">{{ message }}</p>
+  }
+  @if (notice(); as message) {
+    <p class="notice" role="status">{{ message }}</p>
+  }
+  <button mat-flat-button type="submit" [disabled]="saving()">Record max</button>
+</form>
+
+<h3>Current maxes</h3>
+@if (current.error()) {
+  <p class="failure" role="alert">Your maxes did not load. Reload the page to try again.</p>
+} @else if (current.hasValue()) {
+  @if (current.value().length === 0) {
+    <p class="empty">No max yet. Record a test above, or log a set to get an estimate.</p>
+  } @else {
+    <ul class="maxes">
+      @for (max of current.value(); track max.exerciseId; let position = $index) {
+        <li>
+          <div class="row">
+            <div>
+              <span class="name">{{ label(names.value(), max.exerciseId, position) }}</span>
+              <span class="detail">{{ sourceLabels[max.source] }} · {{ dayLabel(max.on) }}</span>
+            </div>
+            <span class="kg">{{ max.kg }} kg</span>
+          </div>
+          <button
+            mat-button
+            type="button"
+            [attr.aria-expanded]="showing() === max.exerciseId"
+            [attr.aria-label]="'History of ' + label(names.value(), max.exerciseId, position)"
+            (click)="toggleHistory(max.exerciseId)"
+          >
+            {{ showing() === max.exerciseId ? 'Hide history' : 'History' }}
+          </button>
+          @if (showing() === max.exerciseId) {
+            @if (history.error()) {
+              <p class="failure" role="alert">The history did not load.</p>
+            } @else if (history.hasValue()) {
+              <ol
+                class="history"
+                [attr.aria-label]="'History of ' + label(names.value(), max.exerciseId, position)"
+              >
+                @for (entry of history.value(); track $index) {
+                  <li>
+                    {{ dayLabel(entry.on) }} · {{ entry.kg }} kg · {{ sourceLabels[entry.source] }}
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="empty">Loading the history…</p>
+            }
+          }
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  <p class="empty">Loading your maxes…</p>
+}

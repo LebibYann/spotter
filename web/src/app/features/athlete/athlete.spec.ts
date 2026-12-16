@@ -1,0 +1,180 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { AthleteHome } from './athlete';
+import { AthleteSession } from './athlete-api';
+import { BENCH, exercise, session, SHARED_EXERCISES, SQUAT } from './test-data';
+
+const NOW = new Date(2026, 11, 15, 10, 0, 0);
+
+describe('AthleteHome', () => {
+  let http: HttpTestingController;
+  let page: HTMLElement;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'athlete', component: AthleteHome }]),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+  });
+
+  async function open(sessions: AthleteSession[]): Promise<void> {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/athlete', AthleteHome);
+    harness.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // Tuesday 15 December 2026: the week runs from Monday 14 to Sunday 20.
+    http
+      .expectOne(
+        (r) =>
+          r.url === '/api/v1/athlete/sessions' &&
+          r.params.get('from') === '2026-12-14' &&
+          r.params.get('to') === '2026-12-20',
+      )
+      .flush({ sessions });
+    http.expectOne((r) => r.url === '/api/v1/exercises').flush(SHARED_EXERCISES);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    harness.detectChanges();
+    page = harness.routeNativeElement as HTMLElement;
+  }
+
+  const today = () => page.querySelector('article.today');
+  const week = () => Array.from(page.querySelectorAll('ul.week li'));
+
+  it('shows today’s session with each planned exercise and its computed load', async () => {
+    await open([
+      session({
+        exercises: [
+          exercise({
+            sets: 4,
+            reps: 6,
+            loadType: 'PERCENT_OF_MAX',
+            loadValue: 75,
+            target: { kind: 'KG', value: 112.5 },
+          }),
+          exercise({
+            exerciseId: BENCH,
+            sets: 3,
+            reps: 8,
+            loadType: 'RPE',
+            loadValue: 8,
+            target: { kind: 'RPE', value: 8 },
+          }),
+        ],
+      }),
+    ]);
+
+    const text = today()!.textContent!;
+    expect(text).toContain('Week 2, session 1');
+    expect(text).toContain('Back Squat');
+    expect(text).toContain('4 × 6');
+    expect(text).toContain('112.5 kg (75% of max)');
+    expect(text).toContain('Bench Press');
+    expect(text).toContain('RPE 8');
+    expect(today()!.querySelector('a')!.textContent).toContain('Log this session');
+  });
+
+  it('says a load cannot be computed when the athlete has no max, and shows no number for it', async () => {
+    await open([
+      session({
+        exercises: [
+          exercise({
+            loadType: 'PERCENT_OF_MAX',
+            loadValue: 75,
+            target: { kind: 'NO_MAX', value: null },
+          }),
+        ],
+      }),
+    ]);
+
+    const load = today()!.querySelector('.load')!;
+    expect(load.textContent).toContain('cannot be computed');
+    expect(load.textContent).not.toMatch(/\d+(\.\d+)? kg/);
+  });
+
+  it('lists the week with the status of each session', async () => {
+    const logged = (hoursAgo: number) =>
+      new Date(NOW.getTime() - hoursAgo * 3_600_000).toISOString();
+    const log = (hoursAgo: number) => ({
+      plannedSessionId: 'x',
+      version: 1,
+      sets: [{ exerciseId: SQUAT, kg: 80, reps: 5, rpe: 8 }],
+      loggedAt: logged(hoursAgo),
+      correctedAt: null,
+      correctableUntil: new Date(
+        NOW.getTime() - hoursAgo * 3_600_000 + 72 * 3_600_000,
+      ).toISOString(),
+    });
+    await open([
+      session({ id: 'a', on: '2026-12-14', log: log(24) }),
+      session({ id: 'b', on: '2026-12-15' }),
+      session({ id: 'c', on: '2026-12-14', log: log(24 * 5) }),
+      session({ id: 'd', on: '2026-12-18' }),
+    ]);
+
+    expect(week().map((row) => row.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
+      expect.stringMatching(/Mon,? 14 Dec.*Logged/),
+      expect.stringMatching(/Tue,? 15 Dec.*To do/),
+      expect.stringMatching(/Mon,? 14 Dec.*Locked/),
+      expect.stringMatching(/Fri,? 18 Dec.*To do/),
+    ]);
+  });
+
+  it('offers to correct a logged session and to read a locked one', async () => {
+    const log = (hoursAgo: number) => ({
+      plannedSessionId: 'x',
+      version: 1,
+      sets: [],
+      loggedAt: new Date(NOW.getTime() - hoursAgo * 3_600_000).toISOString(),
+      correctedAt: null,
+      correctableUntil: new Date(
+        NOW.getTime() - hoursAgo * 3_600_000 + 72 * 3_600_000,
+      ).toISOString(),
+    });
+    await open([session({ log: log(1) })]);
+    expect(today()!.querySelector('a')!.textContent).toContain('Correct your log');
+  });
+
+  it('says so when nothing is planned today, and still lists the week', async () => {
+    await open([session({ on: '2026-12-17' })]);
+
+    expect(today()).toBeNull();
+    expect(page.textContent).toContain('No session planned today.');
+    expect(week()).toHaveLength(1);
+  });
+
+  it('links each session to its page, with the day it is planned for', async () => {
+    await open([session({ id: 'b', on: '2026-12-15' })]);
+
+    const href = week()[0].querySelector('a')!.getAttribute('href');
+    expect(href).toBe('/athlete/sessions/b?on=2026-12-15');
+  });
+
+  it('says so when the sessions do not load', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/athlete', AthleteHome);
+    harness.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    http
+      .expectOne((r) => r.url === '/api/v1/athlete/sessions')
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    http.expectOne((r) => r.url === '/api/v1/exercises').flush(SHARED_EXERCISES);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    harness.detectChanges();
+
+    expect((harness.routeNativeElement as HTMLElement).textContent).toContain('did not load');
+  });
+});

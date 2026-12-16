@@ -1,0 +1,77 @@
+<!-- Slot: the current coach card (#30) goes here, above today's session. -->
+
+<h2>Today</h2>
+
+@if (sessions.error()) {
+  <p class="failure" role="alert">Your sessions did not load. Reload the page to try again.</p>
+} @else if (sessions.hasValue()) {
+  @if (todays().length === 0) {
+    <p class="empty">No session planned today.</p>
+  }
+  @for (session of todays(); track session.id) {
+    <article
+      class="today"
+      [attr.aria-label]="'Today’s session, week ' + session.week + ' session ' + session.session"
+    >
+      <header>
+        <h3>Week {{ session.week }}, session {{ session.session }}</h3>
+        <span class="status" [attr.data-status]="statusOf(session)">{{
+          statusLabels[statusOf(session)]
+        }}</span>
+      </header>
+      <ul class="exercises">
+        @for (exercise of session.exercises; track $index) {
+          <li>
+            <span class="name">{{ label(names.value(), exercise.exerciseId, $index) }}</span>
+            <span class="plan">{{ exercise.sets }} × {{ exercise.reps }}</span>
+            <span class="load" [class.no-max]="exercise.target.kind === 'NO_MAX'">{{
+              describeTarget(exercise)
+            }}</span>
+          </li>
+        }
+      </ul>
+      <a mat-flat-button [routerLink]="link(session)" [queryParams]="query(session)">
+        @switch (statusOf(session)) {
+          @case ('PLANNED') {
+            Log this session
+          }
+          @case ('LOGGED') {
+            Correct your log
+          }
+          @case ('LOCKED') {
+            See your log
+          }
+        }
+      </a>
+    </article>
+  }
+
+  <h2>This week</h2>
+  @if (sessions.value().length === 0) {
+    <p class="empty">Nothing is planned this week.</p>
+  } @else {
+    <ul class="week">
+      @for (session of sessions.value(); track session.id) {
+        <li>
+          <a [routerLink]="link(session)" [queryParams]="query(session)">
+            <span class="day">{{ dayLabel(session.on) }}</span>
+            <span class="summary">
+              Week {{ session.week }}, session {{ session.session }} ·
+              {{ session.exercises.length }}
+              {{ session.exercises.length === 1 ? 'exercise' : 'exercises' }}
+            </span>
+            <span class="status" [attr.data-status]="statusOf(session)">{{
+              statusLabels[statusOf(session)]
+            }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  <p class="empty">Loading your sessions…</p>
+}
+
+<nav class="more" aria-label="More">
+  <a mat-button routerLink="maxes">Your maxes</a>
+</nav>

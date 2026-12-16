@@ -1,0 +1,316 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  TestRequest,
+} from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { AthleteSession, SessionLog } from '../athlete-api';
+import { BENCH, exercise, session, SHARED_EXERCISES, SQUAT } from '../test-data';
+import { SessionPage } from './session-page';
+
+const SESSION_URL = '/api/v1/athlete/sessions';
+const ID = session().id;
+const NOW = new Date(2026, 11, 15, 10, 0, 0);
+
+function logOf(overrides: Partial<SessionLog> = {}): SessionLog {
+  return {
+    plannedSessionId: ID,
+    version: 1,
+    sets: [{ exerciseId: SQUAT, kg: 80, reps: 5, rpe: 8 }],
+    loggedAt: new Date(NOW.getTime() - 3_600_000).toISOString(),
+    correctedAt: null,
+    correctableUntil: new Date(NOW.getTime() + 71 * 3_600_000).toISOString(),
+    ...overrides,
+  };
+}
+
+describe('SessionPage', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+  let page: HTMLElement;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'athlete/sessions/:id', component: SessionPage }]),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+  });
+
+  async function settle(): Promise<void> {
+    harness.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    harness.detectChanges();
+  }
+
+  function answerSession(planned: AthleteSession | null): void {
+    http
+      .expectOne(
+        (r) =>
+          r.method === 'GET' &&
+          r.url === SESSION_URL &&
+          r.params.get('from') === '2026-12-15' &&
+          r.params.get('to') === '2026-12-15',
+      )
+      .flush({ sessions: planned ? [planned] : [] });
+  }
+
+  async function open(planned: AthleteSession | null): Promise<void> {
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(`/athlete/sessions/${ID}?on=2026-12-15`, SessionPage);
+    await settle();
+    answerSession(planned);
+    http.expectOne((r) => r.url === '/api/v1/exercises').flush(SHARED_EXERCISES);
+    await settle();
+    page = harness.routeNativeElement as HTMLElement;
+  }
+
+  const input = (label: string) =>
+    page.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+  const setValue = (label: string, value: string) => {
+    const field = input(label);
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+  };
+  const submit = async () => {
+    page.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle();
+  };
+  const saved = (method: string): TestRequest =>
+    http.expectOne((r) => r.method === method && r.url === `${SESSION_URL}/${ID}/log`);
+
+  it('prefills each set from the plan', async () => {
+    await open(session({ exercises: [exercise({ sets: 3, reps: 5 })] }));
+
+    for (const n of [1, 2, 3]) {
+      expect(input(`Back Squat set ${n} kg`).value).toBe('80');
+      expect(input(`Back Squat set ${n} reps`).value).toBe('5');
+      expect(input(`Back Squat set ${n} RPE`).value).toBe('');
+    }
+    expect(input('Back Squat set 4 kg')).toBeNull();
+    expect(page.textContent).toContain('Plan: 3 × 5 · 80 kg');
+  });
+
+  it('prefills the computed load of a % of max and the RPE of an RPE plan', async () => {
+    await open(
+      session({
+        exercises: [
+          exercise({
+            sets: 1,
+            loadType: 'PERCENT_OF_MAX',
+            loadValue: 75,
+            target: { kind: 'KG', value: 85 },
+          }),
+          exercise({
+            exerciseId: BENCH,
+            sets: 1,
+            loadType: 'RPE',
+            loadValue: 8,
+            target: { kind: 'RPE', value: 8 },
+          }),
+        ],
+      }),
+    );
+
+    expect(input('Back Squat set 1 kg').value).toBe('85');
+    expect(page.textContent).toContain('85 kg (75% of max)');
+    expect(input('Bench Press set 1 kg').value).toBe('');
+    expect(input('Bench Press set 1 RPE').value).toBe('8');
+  });
+
+  it('says a load cannot be computed without a max, shows no number and leaves kg empty', async () => {
+    await open(
+      session({
+        exercises: [
+          exercise({
+            sets: 1,
+            loadType: 'PERCENT_OF_MAX',
+            loadValue: 75,
+            target: { kind: 'NO_MAX', value: null },
+          }),
+        ],
+      }),
+    );
+
+    expect(page.textContent).toContain('cannot be computed');
+    expect(page.textContent).not.toMatch(/\d+ kg \(/);
+    expect(input('Back Squat set 1 kg').value).toBe('');
+    expect(
+      page.querySelector<HTMLAnchorElement>('a[href*="/athlete/maxes"]')!.getAttribute('href'),
+    ).toContain(`exercise=${SQUAT}`);
+  });
+
+  it('saves the sets as edited and then shows the log as correctable', async () => {
+    await open(session({ exercises: [exercise({ sets: 2 })] }));
+
+    setValue('Back Squat set 1 kg', '82.5');
+    setValue('Back Squat set 1 reps', '4');
+    setValue('Back Squat set 1 RPE', '8.5');
+    setValue('Back Squat set 2 RPE', '9');
+    await submit();
+
+    const request = saved('POST');
+    expect(request.request.body).toEqual({
+      sets: [
+        { exerciseId: SQUAT, kg: 82.5, reps: 4, rpe: 8.5 },
+        { exerciseId: SQUAT, kg: 80, reps: 5, rpe: 9 },
+      ],
+    });
+    request.flush(logOf(), { status: 201, statusText: 'Created' });
+    await settle();
+    answerSession(session({ exercises: [exercise({ sets: 2 })], log: logOf() }));
+    await settle();
+
+    expect(page.querySelector('[role=status]')!.textContent).toContain('Your session is logged.');
+    expect(page.textContent).toContain('You can correct it until');
+    expect(page.querySelector('button[type=submit]')!.textContent).toContain('Save correction');
+  });
+
+  it('does not send a set with an RPE that is not a half point, and says which set to fix', async () => {
+    await open(session({ exercises: [exercise({ sets: 1 })] }));
+
+    setValue('Back Squat set 1 RPE', '7.3');
+    await submit();
+
+    http.expectNone(`${SESSION_URL}/${ID}/log`);
+    expect(page.textContent).toContain('Check set 1');
+  });
+
+  it('does not send a set with no RPE', async () => {
+    await open(session({ exercises: [exercise({ sets: 1 })] }));
+
+    await submit();
+
+    http.expectNone(`${SESSION_URL}/${ID}/log`);
+    expect(page.textContent).toContain('Some sets need a fix');
+  });
+
+  it('keeps what was typed and says so when the save fails', async () => {
+    await open(session({ exercises: [exercise({ sets: 1 })] }));
+    setValue('Back Squat set 1 RPE', '8');
+    await submit();
+
+    saved('POST').flush(null, { status: 500, statusText: 'Server Error' });
+    await settle();
+
+    expect(page.querySelector('[role=alert]')!.textContent).toContain('was not saved');
+    expect(input('Back Squat set 1 RPE').value).toBe('8');
+  });
+
+  it('shows the existing log when the API says the session is already logged', async () => {
+    await open(session({ exercises: [exercise({ sets: 1 })] }));
+    setValue('Back Squat set 1 RPE', '8');
+    await submit();
+
+    saved('POST').flush({ title: 'Conflict' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    answerSession(session({ exercises: [exercise({ sets: 1 })], log: logOf() }));
+    await settle();
+
+    expect(page.textContent).toContain('already logged');
+    expect(input('Back Squat set 1 RPE').value).toBe('8');
+    expect(page.querySelector('button[type=submit]')!.textContent).toContain('Save correction');
+  });
+
+  describe('a logged session', () => {
+    const logged = (log: SessionLog) => session({ exercises: [exercise({ sets: 1 })], log });
+
+    it('starts from what was logged and sends a correction with PUT', async () => {
+      await open(logged(logOf({ sets: [{ exerciseId: SQUAT, kg: 77.5, reps: 6, rpe: 7.5 }] })));
+
+      expect(input('Back Squat set 1 kg').value).toBe('77.5');
+      expect(input('Back Squat set 1 RPE').value).toBe('7.5');
+
+      setValue('Back Squat set 1 reps', '5');
+      await submit();
+
+      const request = saved('PUT');
+      expect(request.request.body).toEqual({
+        sets: [{ exerciseId: SQUAT, kg: 77.5, reps: 5, rpe: 7.5 }],
+      });
+      request.flush(logOf());
+      await settle();
+      answerSession(logged(logOf()));
+      await settle();
+
+      expect(page.textContent).toContain('Your log is corrected.');
+    });
+
+    it('is locked once the correction window has closed: no form, the sets read only', async () => {
+      await open(logged(logOf({ correctableUntil: new Date(NOW.getTime() - 1000).toISOString() })));
+
+      expect(page.querySelector('form')).toBeNull();
+      expect(page.querySelector('input')).toBeNull();
+      expect(page.textContent).toContain('Locked.');
+      expect(page.textContent).toContain('80 kg × 5 · RPE 8');
+    });
+
+    it('is locked at exactly the end of the window', async () => {
+      await open(logged(logOf({ correctableUntil: NOW.toISOString() })));
+
+      expect(page.querySelector('form')).toBeNull();
+      expect(page.textContent).toContain('Locked.');
+    });
+
+    it('is still open one second before the end of the window', async () => {
+      await open(logged(logOf({ correctableUntil: new Date(NOW.getTime() + 1000).toISOString() })));
+
+      expect(page.querySelector('form')).not.toBeNull();
+      expect(page.textContent).not.toContain('Locked.');
+    });
+
+    it('shows the locked state when the API closes the window first (409)', async () => {
+      await open(logged(logOf()));
+      await submit();
+
+      saved('PUT').flush({ title: 'Conflict' }, { status: 409, statusText: 'Conflict' });
+      await settle();
+      answerSession(logged(logOf({ correctableUntil: new Date(NOW.getTime() - 1).toISOString() })));
+      await settle();
+
+      expect(page.textContent).toContain('The 72 hour window to correct this log is closed');
+      expect(page.querySelector('form')).toBeNull();
+      expect(page.textContent).toContain('Locked.');
+    });
+  });
+
+  it('says so when the session is not on that day', async () => {
+    await open(null);
+
+    expect(page.textContent).toContain('This session was not found.');
+  });
+
+  it('says so when the session does not load', async () => {
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(`/athlete/sessions/${ID}?on=2026-12-15`, SessionPage);
+    await settle();
+    http
+      .expectOne((r) => r.url === SESSION_URL)
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    http.expectOne((r) => r.url === '/api/v1/exercises').flush(SHARED_EXERCISES);
+    await settle();
+
+    expect((harness.routeNativeElement as HTMLElement).textContent).toContain('did not load');
+  });
+
+  it('falls back to a label by position for an exercise the athlete cannot name', async () => {
+    await open(session({ exercises: [exercise({ exerciseId: ROW_ID, sets: 1 })] }));
+
+    expect(input('Exercise 1 set 1 kg')).not.toBeNull();
+  });
+});
+
+const ROW_ID = 'e1000000-0000-4000-8000-000000000009';
