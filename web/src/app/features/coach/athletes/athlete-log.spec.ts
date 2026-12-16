@@ -30,6 +30,7 @@ const session = (id: string, on: string, log: SessionLog | null): AthleteSession
   session: 1,
   on,
   editedByHand: false,
+  movedToVersion: null,
   exercises: [
     {
       exerciseId: 'e1',
