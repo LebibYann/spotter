@@ -1,5 +1,8 @@
 package io.github.lebibyann.spotter.journal.internal;
 
+import io.github.lebibyann.spotter.exercises.ExerciseCatalog;
+import io.github.lebibyann.spotter.exercises.ExerciseType;
+import io.github.lebibyann.spotter.exercises.ExerciseView;
 import io.github.lebibyann.spotter.journal.Maxes;
 import io.github.lebibyann.spotter.journal.SessionCorrected;
 import io.github.lebibyann.spotter.journal.SessionLogged;
@@ -18,6 +21,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -44,15 +48,17 @@ class SessionLogService {
 	private final Schedule schedule;
 	private final PlanLogging plans;
 	private final Maxes maxes;
+	private final ExerciseCatalog catalog;
 	private final LoggedSessionRepository logs;
 	private final ApplicationEventPublisher events;
 	private final Clock clock;
 
-	SessionLogService(Schedule schedule, PlanLogging plans, Maxes maxes, LoggedSessionRepository logs,
-			ApplicationEventPublisher events, Clock clock) {
+	SessionLogService(Schedule schedule, PlanLogging plans, Maxes maxes, ExerciseCatalog catalog,
+			LoggedSessionRepository logs, ApplicationEventPublisher events, Clock clock) {
 		this.schedule = schedule;
 		this.plans = plans;
 		this.maxes = maxes;
+		this.catalog = catalog;
 		this.logs = logs;
 		this.events = events;
 		this.clock = clock;
@@ -84,11 +90,16 @@ class SessionLogService {
 				planned.stream().map(PlannedSessionView::id).toList())
 			.stream()
 			.collect(Collectors.toMap(LoggedSession::plannedSessionId, Function.identity()));
+		// Whoever owns them: a coach's own exercise has a name for the athletes it is planned for (R1).
+		var exercises = catalog.find(planned.stream()
+			.flatMap(session -> session.exercises().stream())
+			.map(PlannedExerciseView::exerciseId)
+			.collect(Collectors.toSet()));
 		var currentMax = new HashMap<UUID, Optional<BigDecimal>>();
 		Function<UUID, Optional<BigDecimal>> maxOf = exerciseId -> currentMax.computeIfAbsent(exerciseId,
 				id -> maxes.current(athleteId, id));
 		return planned.stream()
-			.map(session -> AthleteSession.of(session, maxOf, Optional.ofNullable(logged.get(session.id()))))
+			.map(session -> AthleteSession.of(session, exercises, maxOf, Optional.ofNullable(logged.get(session.id()))))
 			.toList();
 	}
 
@@ -175,10 +186,11 @@ class SessionLogService {
 	record AthleteSession(UUID id, UUID programId, int version, int week, int session, LocalDate on,
 			boolean editedByHand, Integer movedToVersion, List<SessionExercise> exercises, LogView log) {
 
-		static AthleteSession of(PlannedSessionView planned, Function<UUID, Optional<BigDecimal>> maxOf,
-				Optional<LoggedSession> log) {
+		static AthleteSession of(PlannedSessionView planned, Map<UUID, ExerciseView> library,
+				Function<UUID, Optional<BigDecimal>> maxOf, Optional<LoggedSession> log) {
 			var exercises = planned.exercises().stream()
-				.map(exercise -> SessionExercise.of(exercise, maxOf.apply(exercise.exerciseId())))
+				.map(exercise -> SessionExercise.of(exercise, library.get(exercise.exerciseId()),
+						maxOf.apply(exercise.exerciseId())))
 				.toList();
 			return new AthleteSession(planned.id(), planned.programId(), planned.version(), planned.week(),
 					planned.session(), planned.on(), planned.editedByHand(), planned.movedToVersion(), exercises,
@@ -187,12 +199,15 @@ class SessionLogService {
 
 	}
 
-	record SessionExercise(UUID exerciseId, int sets, int reps, int restSeconds, LoadType loadType,
-			BigDecimal loadValue, Target target) {
+	/** {@code name} and {@code type} are null once the coach has deleted the exercise. */
+	record SessionExercise(UUID exerciseId, String name, ExerciseType type, int sets, int reps, int restSeconds,
+			LoadType loadType, BigDecimal loadValue, Target target) {
 
-		static SessionExercise of(PlannedExerciseView planned, Optional<BigDecimal> currentMax) {
+		static SessionExercise of(PlannedExerciseView planned, ExerciseView exercise, Optional<BigDecimal> currentMax) {
 			var load = TargetLoad.of(planned.loadType(), planned.loadValue(), currentMax, LoadIncrement.DEFAULT);
-			return new SessionExercise(planned.exerciseId(), planned.sets(), planned.reps(), planned.restSeconds(),
+			var found = Optional.ofNullable(exercise);
+			return new SessionExercise(planned.exerciseId(), found.map(ExerciseView::name).orElse(null),
+					found.map(ExerciseView::type).orElse(null), planned.sets(), planned.reps(), planned.restSeconds(),
 					planned.loadType(), planned.loadValue(), Target.of(load));
 		}
 

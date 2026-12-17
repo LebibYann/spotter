@@ -18,6 +18,11 @@ export const STATUS_LABELS: Record<SessionStatus, string> = {
   LOCKED: 'Locked',
 };
 
+/** The exercise's name. The API has none once the coach has deleted the exercise. */
+export function exerciseName(exercise: Pick<SessionExercise, 'name'>): string {
+  return exercise.name ?? 'Deleted exercise';
+}
+
 /** The target as words. A load with no computed value says so: it never shows a number the API did not give. */
 export function describeTarget(
   exercise: Pick<SessionExercise, 'target' | 'loadType' | 'loadValue'>,

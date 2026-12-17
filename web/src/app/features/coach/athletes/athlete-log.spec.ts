@@ -34,6 +34,8 @@ const session = (id: string, on: string, log: SessionLog | null): AthleteSession
   exercises: [
     {
       exerciseId: 'e1',
+      name: 'Back Squat',
+      type: 'WEIGHTED',
       sets: 2,
       reps: 5,
       restSeconds: 180,
@@ -43,6 +45,8 @@ const session = (id: string, on: string, log: SessionLog | null): AthleteSession
     },
     {
       exerciseId: 'e2',
+      name: 'Bench Press',
+      type: 'WEIGHTED',
       sets: 3,
       reps: 8,
       restSeconds: 120,

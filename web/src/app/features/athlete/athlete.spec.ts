@@ -5,9 +5,10 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AthleteHome } from './athlete';
 import { AthleteSession } from './athlete-api';
-import { BENCH, exercise, session, SHARED_EXERCISES, SQUAT } from './test-data';
+import { BENCH, exercise, session, SQUAT } from './test-data';
 
 const NOW = new Date(2026, 11, 15, 10, 0, 0);
+const OWN = 'e1000000-0000-4000-8000-000000000009';
 
 describe('AthleteHome', () => {
   let http: HttpTestingController;
@@ -45,7 +46,6 @@ describe('AthleteHome', () => {
           r.params.get('to') === '2026-12-20',
       )
       .flush({ sessions });
-    http.expectOne((r) => r.url === '/api/v1/exercises').flush(SHARED_EXERCISES);
     noCoach();
     await new Promise((resolve) => setTimeout(resolve, 0));
     harness.detectChanges();
@@ -75,6 +75,7 @@ describe('AthleteHome', () => {
           }),
           exercise({
             exerciseId: BENCH,
+            name: 'Bench Press',
             sets: 3,
             reps: 8,
             loadType: 'RPE',
@@ -110,6 +111,20 @@ describe('AthleteHome', () => {
     expect(
       week().map((item) => item.querySelector('app-version-badge')?.textContent?.trim() ?? null),
     ).toEqual(['Updated to version 2', null]);
+  });
+
+  it('shows the name of a coach’s own exercise, which the shared library does not hold', async () => {
+    await open([
+      session({ exercises: [exercise({ exerciseId: OWN, name: 'Tempo Split Squat' })] }),
+    ]);
+
+    expect(today()!.querySelector('.name')!.textContent).toContain('Tempo Split Squat');
+  });
+
+  it('says an exercise was deleted when the session no longer has its name', async () => {
+    await open([session({ exercises: [exercise({ exerciseId: OWN, name: null, type: null })] })]);
+
+    expect(today()!.querySelector('.name')!.textContent).toContain('Deleted exercise');
   });
 
   it('says a load cannot be computed when the athlete has no max, and shows no number for it', async () => {
@@ -196,7 +211,6 @@ describe('AthleteHome', () => {
     http
       .expectOne((r) => r.url === '/api/v1/athlete/sessions')
       .flush(null, { status: 500, statusText: 'Server Error' });
-    http.expectOne((r) => r.url === '/api/v1/exercises').flush(SHARED_EXERCISES);
     noCoach();
     await new Promise((resolve) => setTimeout(resolve, 0));
     harness.detectChanges();

@@ -5,9 +5,9 @@ import { ExerciseApi } from '../coach/exercises/exercise-api';
 export type ExerciseNameMap = ReadonlyMap<string, string>;
 
 /**
- * The names of the exercises an athlete can read: the shared library. A session carries only exercise
- * ids, and the API does not list a coach's own exercises to an athlete, so an id may have no name.
- * Names are a convenience: when the list fails, the pages still work with the fallback label.
+ * The names of the exercises an athlete can list: the shared library. A max carries only an exercise
+ * id, and the API does not list a coach's own exercises to an athlete, so an id may have no name.
+ * Names are a convenience: when the list fails, the maxes page still works with the fallback label.
  */
 @Injectable({ providedIn: 'root' })
 export class ExerciseNames {
@@ -24,7 +24,7 @@ export class ExerciseNames {
   }
 }
 
-/** The name of an exercise, or a label by its place in the session when the athlete cannot read its name. */
+/** The name of an exercise, or a label by its place in the list when the athlete cannot read its name. */
 export function exerciseLabel(
   names: ExerciseNameMap | undefined,
   id: string,

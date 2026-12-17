@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
+import { ExerciseType } from '../coach/exercises/exercise-api';
 
 /** A date as the API writes it: `yyyy-MM-dd`. */
 export type IsoDate = string;
@@ -16,6 +17,9 @@ export type Target =
 
 export interface SessionExercise {
   exerciseId: string;
+  /** Null, like `type`, once the coach has deleted the exercise. */
+  name: string | null;
+  type: ExerciseType | null;
   sets: number;
   reps: number;
   restSeconds: number;

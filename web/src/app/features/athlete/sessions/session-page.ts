@@ -6,8 +6,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { AthleteSession, SessionApi } from '../athlete-api';
-import { exerciseLabel, ExerciseNames } from '../exercise-names';
-import { dayLabel, describeTarget, instantLabel, isoDate, statusOf } from '../session-view';
+import {
+  dayLabel,
+  describeTarget,
+  exerciseName,
+  instantLabel,
+  isoDate,
+  statusOf,
+} from '../session-view';
 import { VersionBadge } from '../version-badge';
 import { ExerciseDraft, LIMITS, toLoggedSets, draftOf, touchAll } from './log-form';
 
@@ -24,13 +30,12 @@ import { ExerciseDraft, LIMITS, toLoggedSets, draftOf, touchAll } from './log-fo
 export class SessionPage {
   private readonly api = inject(SessionApi);
   private readonly route = inject(ActivatedRoute);
-  private readonly exerciseNames = inject(ExerciseNames);
 
   protected readonly limits = LIMITS;
   protected readonly describeTarget = describeTarget;
   protected readonly dayLabel = dayLabel;
   protected readonly instantLabel = instantLabel;
-  protected readonly label = exerciseLabel;
+  protected readonly exerciseName = exerciseName;
 
   private readonly id = this.route.snapshot.paramMap.get('id') ?? '';
   /** The day the session is planned for, which the router query names, to ask for that one day. */
@@ -47,7 +52,6 @@ export class SessionPage {
         .sessions(this.on, this.on)
         .pipe(map((sessions) => sessions.find((s) => s.id === this.id) ?? null)),
   });
-  protected readonly names = rxResource({ stream: () => this.exerciseNames.load() });
 
   protected readonly session = computed<AthleteSession | null>(() => this.loaded.value() ?? null);
   protected readonly status = computed(() => {

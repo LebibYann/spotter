@@ -25,7 +25,7 @@
       <ul class="exercises">
         @for (exercise of session.exercises; track $index) {
           <li>
-            <span class="name">{{ label(names.value(), exercise.exerciseId, $index) }}</span>
+            <span class="name">{{ exerciseName(exercise) }}</span>
             <span class="plan">{{ exercise.sets }} × {{ exercise.reps }}</span>
             <span class="load" [class.no-max]="exercise.target.kind === 'NO_MAX'">{{
               describeTarget(exercise)
