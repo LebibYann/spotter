@@ -126,7 +126,7 @@ class SessionLogService {
 		}
 		considerSets(athleteId, sets, now);
 		events.publishEvent(new SessionLogged(athleteId, planned.id(), planned.programId(), planned.version(),
-				sets.size(), setsPlanned(planned), planned.on(), now));
+				setsLogged(sets), setsPlanned(planned), planned.on(), now));
 		return LogView.of(log);
 	}
 
@@ -151,7 +151,8 @@ class SessionLogService {
 		var now = clock.instant();
 		log.correct(sets, now);
 		considerSets(athleteId, sets, now);
-		events.publishEvent(new SessionCorrected(athleteId, plannedSessionId, sets.size(), setsPlanned(planned), now));
+		events.publishEvent(new SessionCorrected(athleteId, plannedSessionId, setsLogged(sets), setsPlanned(planned),
+				now));
 		return LogView.of(log);
 	}
 
@@ -166,6 +167,11 @@ class SessionLogService {
 		if (!sets.stream().allMatch(set -> exercises.contains(set.exerciseId()))) {
 			throw badRequest("Each set's exercise must be one of the session's planned exercises.");
 		}
+	}
+
+	/** A skipped set is recorded at 0 reps and does not count toward adherence (R5). */
+	private static int setsLogged(List<LoggedSet> sets) {
+		return (int) sets.stream().filter(set -> set.reps() > 0).count();
 	}
 
 	private static int setsPlanned(PlannedSessionView planned) {
