@@ -101,6 +101,18 @@ The cost: moving an exercise to another session is a remove, then an add. Drag a
 
 **D35. The journal marks a planned session logged through a direct call.** A logged session must stop following new versions (R2), and the flag lives in `programs`. An event from `journal` would need `programs` to listen to it, but `programs` is already a dependency of `journal` (`Schedule`, `TargetLoad`), so the modules would form a cycle, which Spring Modulith rejects. `journal` therefore calls `PlanLogging.markLogged` in the transaction that records the log. It locks the program row, then the session row, in the order publishing, assigning and hand edits use, so a publication or an edit either finishes first or waits and finds the session logged. This is the one write across modules outside events; it refines boundary 2 of `docs/ARCHITECTURE.md` (D11).
 
+## Owner decisions of 2026-12-16
+
+**D36. "Half of the sets" rounds up.** A session with n planned sets counts as done once at least ceil(n / 2) sets are logged: 3 of 5, 2 of 4 (R5). Settles O3. Rounding down would count a session done with fewer than half its sets.
+
+**D37. A log locks 72 h after it is first logged, whatever adherence counts.** Missing sets cannot be added after the window: adherence (R5) uses what was logged, and R6 stays as written. Settles O2. A lock at the end of the week was considered and not kept.
+
+**D38. A session moved by a new version shows a badge to the athlete.** When publishing moves an upcoming session to a new version (R2), the athlete's view marks it "updated to version N". There is nothing to dismiss and no read state to keep. Settles U1.
+
+**D39. The demo is tried with a one-click sign-in.** The sign-in page offers "Try as coach" and "Try as athlete" on seeded demo data, which is reset so one visitor's changes do not stay for the next. The demo sign-in exists only where the demo runs; no password is published. Settles U2.
+
+**D40. Coach-defined training cycles get their own milestone, after deployment.** A coach sets a cycle's length and its deload week, each week's load per exercise as a % of max, the increase of the training max after each cycle, and whether the deload cuts sets or reps as well as load. Common practice is a lighter week every four to six weeks rather than a full break. Milestone 2 stays as it is: a coach already writes a block with rising % and a deload week by hand, on top of R3.
+
 ## Demo
 
 **D41. The demo is a module that seeds through the API and resets by erasing what the demo accounts own.** Implements D39. *Approved by the project owner: it adds the one exception to boundary 5.*
@@ -112,6 +124,10 @@ The cost: moving an exercise to another session is a remove, then an add. Drag a
 - **Reset.** On start, so a fresh deployment has its data, then every `spotter.demo.reset-every` (an hour). `identity` keeps the accounts and their ids, publishes `DemoAccountsReset` inside its transaction, and each module deletes the rows it keeps for those accounts, `tracking`, then `journal`, then `programs`, because of the foreign keys. `programs` deletes the demo coach's versions: the one exception to boundary 5. A PostgreSQL advisory lock keeps two instances from seeding twice. Erase, then seed, ends in the same state whatever a visitor did.
 - **Rejected.** Emptying every table: on the wrong database it would delete real accounts. New demo accounts at each reset: the old data would grow, and the old coaches would stay in the directory. A SQL seed: it skips the rules and breaks when a schema changes.
 
+## Coach access
+
+**D42. A coach reads every max of an athlete they coach, and only the sessions of the plans they assigned.** Maxes describe the athlete, so the current coach needs all of them to set loads (R3). Logged sessions belong to the plan they followed: a former coach's sessions stay private to that coach and the athlete (R1). Once the subscription ends, the coach reads none of it. Decided by the project owner for #47.
+
 ## Decided by trial at the milestone
 
 **T1. Authentication.** Settled by D24: the API issues its own JWTs.
@@ -122,14 +138,14 @@ The cost: moving an exercise to another session is a remove, then an add. Drag a
 
 ## Left to the user
 
-**U1. What the athlete sees when a version changes mid-week.** A notice, a history, or nothing. Sessions the coach edited by hand stay as edited (D31).
+**U1. What the athlete sees when a version changes mid-week.** Settled by D38: a badge on each moved session.
 
-**U2. Public demo accounts.** Passwords published in the README, or a one-click demo sign-in.
+**U2. Public demo accounts.** Settled by D39: a one-click demo sign-in.
 
 ## Open questions
 
 **O1. Token refresh.** D24 sets a 15-minute lifetime. Whether a refresh token keeps a user signed in longer is open; until then the user signs in again.
 
-**O2. Can a session that counts as done at half its sets (R5) still be completed after 72 h (R6)?**
+**O2. Can a session that counts as done at half its sets (R5) still be completed after 72 h (R6)?** Settled by D37: no, the log locks at 72 h.
 
-**O3. "Half of the sets" (R5) for an odd number of sets.** Round up or down.
+**O3. "Half of the sets" (R5) for an odd number of sets.** Settled by D36: round up.
