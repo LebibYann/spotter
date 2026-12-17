@@ -12,6 +12,8 @@ export const SHARED_EXERCISES = [
 export function exercise(overrides: Partial<SessionExercise> = {}): SessionExercise {
   return {
     exerciseId: SQUAT,
+    name: 'Back Squat',
+    type: 'WEIGHTED',
     sets: 3,
     reps: 5,
     restSeconds: 120,

@@ -25,11 +25,8 @@
         closed {{ instantLabel(log.correctableUntil) }}.
       </p>
       @for (exercise of current.exercises; track $index) {
-        <section
-          class="exercise"
-          [attr.aria-label]="label(names.value(), exercise.exerciseId, $index)"
-        >
-          <h3>{{ label(names.value(), exercise.exerciseId, $index) }}</h3>
+        <section class="exercise" [attr.aria-label]="exerciseName(exercise)">
+          <h3>{{ exerciseName(exercise) }}</h3>
           <ol class="done">
             @for (set of log.sets; track $index) {
               @if (set.exerciseId === exercise.exerciseId) {
@@ -48,12 +45,9 @@
       }
 
       <form novalidate (submit)="save($event)">
-        @for (block of draft(); track $index; let position = $index) {
-          <section
-            class="exercise"
-            [attr.aria-label]="label(names.value(), block.exercise.exerciseId, position)"
-          >
-            <h3>{{ label(names.value(), block.exercise.exerciseId, position) }}</h3>
+        @for (block of draft(); track $index) {
+          <section class="exercise" [attr.aria-label]="exerciseName(block.exercise)">
+            <h3>{{ exerciseName(block.exercise) }}</h3>
             <p class="target" [class.no-max]="block.exercise.target.kind === 'NO_MAX'">
               Plan: {{ block.exercise.sets }} × {{ block.exercise.reps }} ·
               {{ describeTarget(block.exercise) }}
@@ -78,12 +72,7 @@
                     inputmode="decimal"
                     step="any"
                     formControlName="kg"
-                    [attr.aria-label]="
-                      label(names.value(), block.exercise.exerciseId, position) +
-                      ' set ' +
-                      (n + 1) +
-                      ' kg'
-                    "
+                    [attr.aria-label]="exerciseName(block.exercise) + ' set ' + (n + 1) + ' kg'"
                   />
                 </label>
                 <label>
@@ -93,12 +82,7 @@
                     inputmode="numeric"
                     step="1"
                     formControlName="reps"
-                    [attr.aria-label]="
-                      label(names.value(), block.exercise.exerciseId, position) +
-                      ' set ' +
-                      (n + 1) +
-                      ' reps'
-                    "
+                    [attr.aria-label]="exerciseName(block.exercise) + ' set ' + (n + 1) + ' reps'"
                   />
                 </label>
                 <label>
@@ -108,12 +92,7 @@
                     inputmode="decimal"
                     step="0.5"
                     formControlName="rpe"
-                    [attr.aria-label]="
-                      label(names.value(), block.exercise.exerciseId, position) +
-                      ' set ' +
-                      (n + 1) +
-                      ' RPE'
-                    "
+                    [attr.aria-label]="exerciseName(block.exercise) + ' set ' + (n + 1) + ' RPE'"
                   />
                 </label>
                 @if (set.touched && set.invalid) {

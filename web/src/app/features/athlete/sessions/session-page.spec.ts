@@ -8,7 +8,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AthleteSession, SessionLog } from '../athlete-api';
-import { BENCH, exercise, session, SHARED_EXERCISES, SQUAT } from '../test-data';
+import { BENCH, exercise, session, SQUAT } from '../test-data';
 import { SessionPage } from './session-page';
 
 const SESSION_URL = '/api/v1/athlete/sessions';
@@ -73,7 +73,6 @@ describe('SessionPage', () => {
     await harness.navigateByUrl(`/athlete/sessions/${ID}?on=2026-12-15`, SessionPage);
     await settle();
     answerSession(planned);
-    http.expectOne((r) => r.url === '/api/v1/exercises').flush(SHARED_EXERCISES);
     await settle();
     page = harness.routeNativeElement as HTMLElement;
   }
@@ -126,6 +125,7 @@ describe('SessionPage', () => {
           }),
           exercise({
             exerciseId: BENCH,
+            name: 'Bench Press',
             sets: 1,
             loadType: 'RPE',
             loadValue: 8,
@@ -310,17 +310,29 @@ describe('SessionPage', () => {
     http
       .expectOne((r) => r.url === SESSION_URL)
       .flush(null, { status: 500, statusText: 'Server Error' });
-    http.expectOne((r) => r.url === '/api/v1/exercises').flush(SHARED_EXERCISES);
     await settle();
 
     expect((harness.routeNativeElement as HTMLElement).textContent).toContain('did not load');
   });
 
-  it('falls back to a label by position for an exercise the athlete cannot name', async () => {
-    await open(session({ exercises: [exercise({ exerciseId: ROW_ID, sets: 1 })] }));
+  it('names a coach’s own exercise, which the shared library does not hold', async () => {
+    await open(
+      session({
+        exercises: [exercise({ exerciseId: OWN, name: 'Tempo Split Squat', sets: 1 })],
+      }),
+    );
 
-    expect(input('Exercise 1 set 1 kg')).not.toBeNull();
+    expect(page.querySelector('h3')!.textContent).toContain('Tempo Split Squat');
+    expect(input('Tempo Split Squat set 1 kg')).not.toBeNull();
+  });
+
+  it('says an exercise was deleted when the session no longer has its name', async () => {
+    await open(
+      session({ exercises: [exercise({ exerciseId: OWN, name: null, type: null, sets: 1 })] }),
+    );
+
+    expect(input('Deleted exercise set 1 kg')).not.toBeNull();
   });
 });
 
-const ROW_ID = 'e1000000-0000-4000-8000-000000000009';
+const OWN = 'e1000000-0000-4000-8000-000000000009';
