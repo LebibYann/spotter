@@ -70,6 +70,42 @@ class SessionLogTests {
 	}
 
 	@Test
+	void eachExerciseCarriesItsNameAndTypeIncludingTheCoachsOwn() {
+		var athlete = coachedAthleteWithAProgram();
+		var own = createExercise(athlete.coach(), "Tempo Split Squat", "BODYWEIGHT");
+		var planned = todaysSession(athlete);
+		assertThat(todays(athlete).get("exercises")).extracting(e -> e.get("name").asString(),
+			e -> e.get("type").asString())
+			.containsExactly(tuple("Back Squat", "WEIGHTED"), tuple("Bench Press", "WEIGHTED"),
+				tuple("Bench Press", "WEIGHTED"));
+
+		assertThat(editSession(athlete, planned, own, 90).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+		var exercise = todays(athlete).get("exercises").get(0);
+		assertThat(exercise.get("name").asString()).isEqualTo("Tempo Split Squat");
+		assertThat(exercise.get("type").asString()).isEqualTo("BODYWEIGHT");
+		// The name travels with the session only: the library still hides it from everyone but its coach.
+		for (var client : List.of(athlete.client(), coach().client())) {
+			assertThat(get(client, "/api/v1/exercises?query=Tempo Split Squat").getBody()).isEmpty();
+		}
+	}
+
+	@Test
+	void anExerciseTheCoachDeletedHasNoNameOrType() {
+		var athlete = coachedAthleteWithAProgram();
+		var own = createExercise(athlete.coach(), "Sled Drag", "WEIGHTED");
+		assertThat(editSession(athlete, todaysSession(athlete), own, 90).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+		assertThat(athlete.coach().client().delete().uri("/api/v1/exercises/{id}", own).retrieve().toBodilessEntity()
+			.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+
+		var exercise = todays(athlete).get("exercises").get(0);
+		assertThat(exercise.get("exerciseId").asString()).isEqualTo(own.toString());
+		assertThat(exercise.get("name").isNull()).isTrue();
+		assertThat(exercise.get("type").isNull()).isTrue();
+	}
+
+	@Test
 	void loggingRecordsTheSetsAgainstTheVersionAndTheSessionStopsMoving() {
 		var athlete = coachedAthleteWithAProgram();
 		var planned = todaysSession(athlete);
@@ -350,12 +386,22 @@ class SessionLogTests {
 			.getStatusCode()).isEqualTo(HttpStatus.CREATED);
 	}
 
+	private UUID createExercise(CoachFixture coach, String name, String type) {
+		var created = post(coach.client(), "/api/v1/exercises", Map.of("name", name, "type", type));
+		assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+		return UUID.fromString(created.getBody().get("id").asString());
+	}
+
 	/** The coach replaces the athlete's session with 5 × 5 of squat at {@code kilograms}, for them alone. */
 	private ResponseEntity<JsonNode> editSession(AthleteFixture athlete, UUID planned, int kilograms) {
+		return editSession(athlete, planned, squat(), kilograms);
+	}
+
+	private ResponseEntity<JsonNode> editSession(AthleteFixture athlete, UUID planned, UUID exerciseId, int kilograms) {
 		return athlete.coach().client().put()
 			.uri("/api/v1/athletes/{athleteId}/plan/sessions/{sessionId}", athlete.id(), planned)
 			.contentType(MediaType.APPLICATION_JSON)
-			.body(Map.of("exercises", List.of(exercise(squat(), 5, "KG", kilograms))))
+			.body(Map.of("exercises", List.of(exercise(exerciseId, 5, "KG", kilograms))))
 			.retrieve().toEntity(JsonNode.class);
 	}
 
