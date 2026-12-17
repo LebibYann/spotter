@@ -1,0 +1,41 @@
+h3 {
+  margin: 1.5rem 0 0.5rem;
+  font: var(--mat-sys-title-large);
+}
+
+.cycles,
+.weeks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cycle {
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container);
+
+  h4 {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+  }
+}
+
+.total {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.weeks li {
+  padding: 0.25rem 0;
+}
+
+.empty {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.failure {
+  color: var(--mat-sys-error);
+}
