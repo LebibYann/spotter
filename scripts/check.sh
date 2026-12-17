@@ -50,6 +50,30 @@ if [ -f web/package.json ]; then
 	(cd web && npm ci && npm run lint && npm test -- --watch=false && npm run build)
 fi
 
+# The milestone journey (D19) runs on the compose stack, under its own project name so that it
+# never stops or wipes a stack you started yourself. It still needs ports 4200, 8080, 8025 and 4443.
+if [ -f web/playwright.config.ts ]; then
+	step "Milestone journey: compose stack and Playwright"
+	journey() { docker compose -p spotter-journey "$@"; }
+	trap 'rm -f "$planted"; journey down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
+	(cd web && npx playwright install ${CI:+--with-deps} chromium)
+	journey up --build -d
+	tries=0
+	until curl -fsS http://localhost:4200/actuator/health 2>/dev/null | grep -q '"UP"'; do
+		tries=$((tries + 1))
+		if [ "$tries" -gt 90 ]; then
+			echo "The stack did not come up within 3 minutes." >&2
+			journey logs --tail 80 api >&2
+			exit 1
+		fi
+		sleep 2
+	done
+	if ! (cd web && npx playwright test); then
+		journey logs --tail 80 api >&2
+		exit 1
+	fi
+fi
+
 range=${CHECK_RANGE-origin/main..HEAD}
 if [ "${CHECK_RANGE+set}" != set ] && ! git rev-parse --verify --quiet origin/main >/dev/null; then
 	step "Commit messages (skipped: there is no origin/main to compare with yet)"

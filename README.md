@@ -18,6 +18,14 @@ docker compose up --build
 
 Open http://localhost:4200. The page says whether the API is up. No cloud account is needed.
 
+To look around without signing up, open **Sign in** and choose **Try as coach** or **Try as athlete**: one click signs you in to a demo account with invented data, reset every hour.
+
+## The coached path, end to end
+
+![A coach builds a four-week program, three athletes subscribe, the coach edits one athlete's session and publishes version 2, an athlete logs today's session at the computed load, the coach sees adherence, and the athlete ends the subscription.](docs/media/journey.gif)
+
+The [Playwright journey](web/e2e/journey.spec.ts) plays this on the compose stack in every CI run, with accounts it creates itself. Run it on a stack you started with `cd web && npx playwright test`.
+
 ## Stack
 
 Java 25 · Spring Boot 4.2 · Spring Modulith 2 · Spring Security (JWT) · PostgreSQL + Flyway · Spring Batch · Angular 22 · Angular Material · Testcontainers · Playwright · Docker Compose · GitHub Actions · Cloud Run · Cloudflare.
