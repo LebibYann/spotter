@@ -101,13 +101,7 @@
     </ul>
   </section>
 
-  <section aria-label="Weekly adherence">
-    <h3>Weekly adherence</h3>
-    <p class="gap">
-      Not available yet. Adherence comes with tracking (issue #14). The plan above already shows
-      which sessions the athlete logged.
-    </p>
-  </section>
+  <app-athlete-adherence [athleteId]="id" [cycleNames]="cycleNames()" />
 
   <app-athlete-log [athleteId]="id" [exerciseNames]="exerciseNames()" />
 } @else {

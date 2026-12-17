@@ -34,6 +34,7 @@ const MARC: Subscription = {
 
 const session = (id: string, on: string, extra: Partial<AthleteSession> = {}): AthleteSession => ({
   id,
+  assignmentId: 'as1',
   programId: 'p1',
   version: 2,
   week: 1,
@@ -112,8 +113,13 @@ describe('AthletePage', () => {
     http.expectOne({ method: 'GET', url: '/api/v1/programs' }).flush([BLOCK]);
     http.expectOne((r) => r.url === '/api/v1/exercises').flush([SQUAT, BENCH]);
     await settle();
-    // What the athlete logged has its own tests, in athlete-log.spec.ts.
+    // Adherence and what the athlete logged have their own tests, beside their components.
     if (plan) {
+      http.expectOne('/api/v1/athletes/a2/adherence').flush({
+        cycles: [
+          { assignmentId: 'as1', done: 1, planned: 1, weeks: [{ week: 1, done: 1, planned: 1 }] },
+        ],
+      });
       http.expectOne((r) => r.url === '/api/v1/athletes/a2/sessions').flush({ sessions: [] });
       http.expectOne('/api/v1/athletes/a2/maxes').flush({ current: [], history: [] });
       await settle();
@@ -150,12 +156,12 @@ describe('AthletePage', () => {
     );
   });
 
-  it('marks where adherence will go, without inventing numbers', async () => {
+  it('shows the athlete’s adherence, naming each cycle from the plan', async () => {
     await open();
 
-    expect(text(page.querySelector('[aria-label="Weekly adherence"] .gap'))).toContain(
-      'Not available yet',
-    );
+    const adherence = page.querySelector('[aria-label="Weekly adherence"]')!;
+    expect(text(adherence.querySelector('h4'))).toBe('Strength block, from 14 Dec 2026');
+    expect(text(adherence.querySelector('.total'))).toBe('Sessions done: 1 of 1');
   });
 
   it('offers no edit for a logged session', async () => {

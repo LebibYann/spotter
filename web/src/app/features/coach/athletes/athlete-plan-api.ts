@@ -9,6 +9,8 @@ import { PlannedExercise, PlannedExerciseInput } from '../programs/program-api';
  */
 export interface AthleteSession {
   id: string;
+  /** The assignment the session comes from: what adherence calls a cycle. */
+  assignmentId: string;
   programId: string;
   version: number;
   week: number;

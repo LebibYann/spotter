@@ -8,6 +8,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { problemDetail } from '../../../core/api/problem-details';
 import { ExerciseApi } from '../exercises/exercise-api';
 import { LOAD_TYPE_LABELS, PlannedExercise, ProgramApi } from '../programs/program-api';
+import { AthleteAdherence, CycleName } from './athlete-adherence';
 import { AthleteLog } from './athlete-log';
 import { AthletePlanApi, AthleteSession } from './athlete-plan-api';
 import { EndSubscriptionDialog } from './end-subscription-dialog';
@@ -16,12 +17,12 @@ import { SubscriptionApi } from './subscription-api';
 
 /**
  * One athlete the coach follows: their plan, with the sessions edited by hand flagged and the ones
- * the athlete logged marked, an edit for one upcoming session, what they logged with their maxes, and
- * a way to end the subscription. Weekly adherence is not shown here yet (issue #14).
+ * the athlete logged marked, an edit for one upcoming session, their weekly adherence, what they logged
+ * with their maxes, and a way to end the subscription.
  */
 @Component({
   selector: 'app-athlete-page',
-  imports: [DatePipe, RouterLink, MatButtonModule, SessionForm, AthleteLog],
+  imports: [DatePipe, RouterLink, MatButtonModule, SessionForm, AthleteAdherence, AthleteLog],
   templateUrl: './athlete-page.html',
   styleUrl: './athlete-page.scss',
 })
@@ -50,6 +51,17 @@ export class AthletePage {
   protected readonly exerciseNames = computed(
     () => new Map((this.library.value() ?? []).map((exercise) => [exercise.id, exercise.name])),
   );
+
+  /** Adherence names a cycle by its assignment only; the plan's sessions, by date, say what it is. */
+  protected readonly cycleNames = computed(() => {
+    const names = new Map<string, CycleName>();
+    for (const session of this.plan.value()?.sessions ?? []) {
+      if (!names.has(session.assignmentId)) {
+        names.set(session.assignmentId, { program: this.programName(session), from: session.on });
+      }
+    }
+    return names;
+  });
 
   /** The session being edited. */
   protected readonly editing = signal<string | null>(null);
