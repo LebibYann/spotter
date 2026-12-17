@@ -73,6 +73,24 @@ class AdherenceTests {
 	}
 
 	@Test
+	void aSetAtZeroRepsDoesNotCountAsLogged() {
+		var athlete = coachedAthleteWithAProgram();
+		var sessions = plan(athlete);
+
+		// Both sessions plan 5 sets and record all 5, the skipped ones at 0 reps: 3 done is done, 2 is not (D36).
+		assertThat(log(athlete, sessions.get(0), 3, 2).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+		assertThat(log(athlete, sessions.get(2), 2, 3).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+
+		var weeks = singleCycle(athlete).get("weeks");
+		assertThat(counts(weeks.get(0))).containsExactly(1, 2);
+		assertThat(counts(weeks.get(1))).containsExactly(0, 1);
+
+		assertThat(correct(athlete, sessions.get(0), 2, 3).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+		assertThat(counts(singleCycle(athlete).get("weeks").get(0))).containsExactly(0, 2);
+	}
+
+	@Test
 	void nothingLoggedCountsEveryDueSessionAsPlanned() {
 		var athlete = coachedAthleteWithAProgram();
 
@@ -169,16 +187,33 @@ class AdherenceTests {
 	}
 
 	private ResponseEntity<JsonNode> log(AthleteFixture athlete, UUID planned, int sets) {
-		return post(athlete.client(), "/api/v1/athlete/sessions/" + planned + "/log", Map.of("sets", sets(sets)));
+		return log(athlete, planned, sets, 0);
+	}
+
+	private ResponseEntity<JsonNode> log(AthleteFixture athlete, UUID planned, int done, int skipped) {
+		return post(athlete.client(), "/api/v1/athlete/sessions/" + planned + "/log",
+			Map.of("sets", sets(done, skipped)));
 	}
 
 	private ResponseEntity<JsonNode> correct(AthleteFixture athlete, UUID planned, int sets) {
-		return athlete.client().put().uri("/api/v1/athlete/sessions/" + planned + "/log")
-			.contentType(MediaType.APPLICATION_JSON).body(Map.of("sets", sets(sets))).retrieve().toEntity(JsonNode.class);
+		return correct(athlete, planned, sets, 0);
 	}
 
-	private List<Map<String, ?>> sets(int count) {
-		return Collections.nCopies(count, Map.of("exerciseId", squat(), "kg", 100, "reps", 5, "rpe", 8));
+	private ResponseEntity<JsonNode> correct(AthleteFixture athlete, UUID planned, int done, int skipped) {
+		return athlete.client().put().uri("/api/v1/athlete/sessions/" + planned + "/log")
+			.contentType(MediaType.APPLICATION_JSON).body(Map.of("sets", sets(done, skipped))).retrieve()
+			.toEntity(JsonNode.class);
+	}
+
+	/** {@code done} sets of 5 reps, then {@code skipped} sets recorded at 0 reps. */
+	private List<Map<String, Object>> sets(int done, int skipped) {
+		var sets = new ArrayList<>(Collections.nCopies(done, set(5)));
+		sets.addAll(Collections.nCopies(skipped, set(0)));
+		return sets;
+	}
+
+	private Map<String, Object> set(int reps) {
+		return Map.<String, Object>of("exerciseId", squat(), "kg", 100, "reps", reps, "rpe", 8);
 	}
 
 	private UserFixture signUp(String kind, Role role) {
