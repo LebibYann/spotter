@@ -15,9 +15,18 @@ import {
   statusOf,
 } from '../session-view';
 import { VersionBadge } from '../version-badge';
+import { fieldErrors, problemDetail } from '../../../core/api/problem-details';
 import { Session } from '../../../core/auth/session';
 import { DraftKey, DraftStore } from './draft-store';
-import { ExerciseDraft, LIMITS, toLoggedSets, draftOf, restore, touchAll } from './log-form';
+import {
+  ExerciseDraft,
+  LIMITS,
+  describeRefusal,
+  toLoggedSets,
+  draftOf,
+  restore,
+  touchAll,
+} from './log-form';
 
 /**
  * One session: log it, correct the log while the 72 h window is open (R6), or read it once locked.
@@ -117,7 +126,10 @@ export class SessionPage {
     });
   }
 
-  /** A 409 means the API holds a newer truth: show it. Any other failure keeps the form as typed. */
+  /**
+   * A 409 means the API holds a newer truth: show it. Any other failure keeps the form as typed and
+   * says what happened. A 401 reaches the page only when the athlete did not sign in again.
+   */
   private failed(error: unknown, correcting: boolean): void {
     if (error instanceof HttpErrorResponse && error.status === 409) {
       this.afterSave(
@@ -129,7 +141,24 @@ export class SessionPage {
     }
     this.saving.set(false);
     const kept = this.keep() ? ' Your sets are kept on this device.' : '';
-    this.failure.set(`Your log was not saved.${kept} Check your connection and try again.`);
+    this.failure.set(`Your log was not saved.${kept} ${this.why(error)}`);
+  }
+
+  private why(error: unknown): string {
+    switch (error instanceof HttpErrorResponse ? error.status : null) {
+      case 0:
+        return 'Check your connection and try again.';
+      case 400: {
+        const refused = fieldErrors(error).map((refusal) => describeRefusal(this.draft(), refusal));
+        return refused.length > 0
+          ? `Fix these and save again: ${refused.join(' ')}`
+          : problemDetail(error, 'The sets were refused.');
+      }
+      case 401:
+        return 'You are signed out. Save again to sign in and send your sets.';
+      default:
+        return 'Something went wrong on our side. Try again in a moment.';
+    }
   }
 
   private afterSave(notice: string): void {

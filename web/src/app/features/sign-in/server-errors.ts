@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormGroup } from '@angular/forms';
 import { FieldError } from '../../core/api/problem-details';
 
@@ -12,4 +13,14 @@ export function showFieldErrors(form: FormGroup, errors: FieldError[]): boolean 
   }
   for (const [field, text] of messages) form.controls[field].setErrors({ server: text.join(' ') });
   return messages.size > 0;
+}
+
+/** Wrong email and wrong password get the same words, so the page does not say which was wrong. */
+const WRONG_CREDENTIALS = 'The email or the password is wrong.';
+
+/** Why a sign-in failed, in words, when no field took the blame. */
+export function signInFailure(error: unknown): string {
+  return error instanceof HttpErrorResponse && error.status === 401
+    ? WRONG_CREDENTIALS
+    : 'You were not signed in. Try again.';
 }

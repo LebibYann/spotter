@@ -6,15 +6,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
-import { HttpErrorResponse } from '@angular/common/http';
 import { fieldErrors } from '../../core/api/problem-details';
 import { Session } from '../../core/auth/session';
 import { AuthApi, SignUpRole, TokenResponse } from './auth-api';
 import { homeFor } from './role-home';
-import { showFieldErrors } from './server-errors';
-
-/** Wrong email and wrong password get the same words, so the page does not say which was wrong. */
-const WRONG_CREDENTIALS = 'The email or the password is wrong.';
+import { showFieldErrors, signInFailure } from './server-errors';
 
 /** Signs a user in, whatever their role, and sends them to their role's home. The API judges every field. */
 @Component({
@@ -35,31 +31,25 @@ export class SignIn {
   protected readonly demo = toSignal(this.api.demoAvailable(), { initialValue: false });
 
   protected submit(): void {
-    this.start(this.api.signIn(this.form.getRawValue()));
+    this.start(this.api.signIn(this.form.getRawValue()), false);
   }
 
   protected tryAs(role: SignUpRole): void {
-    this.start(this.api.demoSignIn(role));
+    this.start(this.api.demoSignIn(role), true);
   }
 
-  private start(signIn: Observable<TokenResponse>): void {
+  private start(signIn: Observable<TokenResponse>, demo: boolean): void {
     this.saving.set(true);
     this.failure.set(null);
     signIn.subscribe({
       next: ({ token }) => {
-        this.session.start(token);
+        this.session.start(token, { demo });
         void this.router.navigateByUrl(homeFor(this.session.user()));
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        if (!showFieldErrors(this.form, fieldErrors(error))) this.failure.set(failureOf(error));
+        if (!showFieldErrors(this.form, fieldErrors(error))) this.failure.set(signInFailure(error));
       },
     });
   }
-}
-
-function failureOf(error: unknown): string {
-  return error instanceof HttpErrorResponse && error.status === 401
-    ? WRONG_CREDENTIALS
-    : 'You were not signed in. Try again.';
 }

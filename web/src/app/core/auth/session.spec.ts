@@ -43,4 +43,19 @@ describe('Session', () => {
     expect(session.user()).toBeNull();
     expect(session.accessToken()).toBeNull();
   });
+
+  it('remembers a demo sign-in across a reload, until the session ends or a password sign-in replaces it', () => {
+    TestBed.inject(Session).start(fakeToken('ATHLETE'), { demo: true });
+    TestBed.resetTestingModule();
+    const session = TestBed.inject(Session);
+    expect(session.demo()).toBe(true);
+
+    session.start(fakeToken('ATHLETE'));
+    expect(session.demo()).toBe(false);
+
+    session.start(fakeToken('ATHLETE'), { demo: true });
+    session.end();
+    TestBed.resetTestingModule();
+    expect(TestBed.inject(Session).demo()).toBe(false);
+  });
 });

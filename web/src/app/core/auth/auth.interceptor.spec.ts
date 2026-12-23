@@ -1,4 +1,9 @@
-import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Observable, of } from 'rxjs';
@@ -50,7 +55,9 @@ describe('authInterceptor', () => {
 
     http.get('/api/v1/me').subscribe();
 
-    expect(backend.expectOne('/api/v1/me').request.headers.get('Authorization')).toBe(`Bearer ${token}`);
+    expect(backend.expectOne('/api/v1/me').request.headers.get('Authorization')).toBe(
+      `Bearer ${token}`,
+    );
   });
 
   it('sends no header when signed out', () => {
@@ -72,7 +79,9 @@ describe('authInterceptor', () => {
 
     http.get('https://elsewhere.example/api/v1/me').subscribe();
 
-    expect(backend.expectOne('https://elsewhere.example/api/v1/me').request.headers.has('Authorization')).toBe(false);
+    expect(
+      backend.expectOne('https://elsewhere.example/api/v1/me').request.headers.has('Authorization'),
+    ).toBe(false);
   });
 
   describe('when the API refuses the token (401)', () => {
@@ -83,7 +92,12 @@ describe('authInterceptor', () => {
     function get(url = '/api/v1/me'): void {
       body = undefined;
       failure = undefined;
-      http.get(url).subscribe({ next: (value) => (body = value), error: (error: unknown) => (failure = error) });
+      http
+        .get(url)
+        .subscribe({
+          next: (value) => (body = value),
+          error: (error: unknown) => (failure = error),
+        });
     }
 
     beforeEach(() => TestBed.inject(Session).start(fakeToken('ATHLETE', -60, ME)));
@@ -94,7 +108,9 @@ describe('authInterceptor', () => {
 
       expect(reauthentication.asked.map((user) => user.id)).toEqual([ME]);
       const retried = backend.expectOne('/api/v1/me');
-      expect(retried.request.headers.get('Authorization')).toBe(`Bearer ${TestBed.inject(Session).accessToken()}`);
+      expect(retried.request.headers.get('Authorization')).toBe(
+        `Bearer ${TestBed.inject(Session).accessToken()}`,
+      );
       retried.flush({ id: ME });
       expect(body).toEqual({ id: ME });
       expect(failure).toBeUndefined();
