@@ -28,7 +28,7 @@ Sign-up for coaches and athletes (D28), the coach directory (D29), subscriptions
 
 *Done when:* on the local stack, three athletes find a coach in the directory and subscribe, one accepted by hand and two by auto-accept; the coach creates a four-week program, assigns it to the three, edits one athlete's session and publishes version 2, and the edited session stays as edited; an athlete logs today's session with computed loads (R3); the coach sees adherence (R5); an athlete who ends the subscription keeps their history and the coach loses access. The Playwright journey proves it in CI. The R1 (isolation), R2 (versions and per-athlete edits) and publication concurrency tests pass. The README shows the GIF and the demo accounts.
 
-*Decide here:* T3 (program editor), U1, U2.
+*Decide here:* T3 (program editor), U1, U2. Settled by D34, D38 and D39.
 
 ## Milestone 3. Self-coached athletes and reviews
 
@@ -55,3 +55,9 @@ API on Cloud Run, front end on Cloudflare, managed PostgreSQL and Cloud Storage 
 *Done when:* a push to `main` passes CI, publishes the image and deploys the API and the front end, and the live page shows the API's status.
 
 *Decide here:* T2 (managed PostgreSQL).
+
+## Training cycles. After deployment.
+
+A coach builds a program from cycles (D40): the cycle's length and deload week, each week's load per exercise as a % of max, the training max increase after each cycle, and a deload that cuts sets or reps as well as load.
+
+*Done when:* on the local stack, a coach sets up a four-week cycle with a deload in week 4, the athlete's loads follow the weekly % of their max, and starting the next cycle raises the training max by the coach's increase.
