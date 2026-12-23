@@ -1,39 +1,256 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+// The app's own look: "the plate rack", from the approved palette and fonts (issue #69).
+// Material 3 stays the component base; `mat.theme()` takes a custom primary palette, and the tokens
+// below pin the approved values, which a generated tonal palette only approximates.
 @use '@angular/material' as mat;
+@use './theme-colors';
+
+// Barlow and Barlow Condensed, served from /fonts (SIL Open Font License, see /fonts/OFL.txt). Latin
+// subset only: the interface is in English (D23). The app asks no font service for anything.
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/Barlow-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/Barlow-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/Barlow-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/BarlowCondensed-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/BarlowCondensed-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/BarlowCondensed-700.woff2') format('woff2');
+}
+
+:root {
+  --paper: #f4f5f3; // page background: cool chalk, deliberately not cream
+  --surface: #ffffff; // panels
+  --ink: #16181d; // text
+  --iron: #5b6470; // secondary text: 5.5:1 on paper, 6:1 on surface
+  --rule: #dadde1; // dividers
+  --brand: #2340c8; // the one accent: actions, links, focus
+  --done: #1e7a45; // logged as planned
+  --short: #b26a00; // logged below plan. 4.2:1 on white: a fill or a border, never small text
+  --short-text: #8f5400; // the same hue as text: 5.4:1 on its tint
+  --missed: #b42b26; // planned, not logged
+  --planned: #c9ced6; // upcoming
+
+  // Status chips: text and tint pairs, each at least 4.5:1.
+  --done-tint: #e4f2e9;
+  --missed-tint: #fbe7e6;
+  --brand-tint: #e5e9fb;
+  --short-tint: #fbefd9;
+
+  --r-s: 6px;
+  --r-m: 10px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  --display: 'Barlow Condensed', system-ui, sans-serif;
+  --body: 'Barlow', system-ui, sans-serif;
+}
+
+// Material's type scale sets small text at 11 to 12 px, too small for Barlow. The design scale is
+// 15 body, 13 meta, and Barlow Condensed for headings and every figure.
+@mixin type-token($name, $weight, $size, $line-height, $family) {
+  --mat-sys-#{$name}: #{$weight} #{$size}/#{$line-height} #{$family};
+  --mat-sys-#{$name}-font: #{$family};
+  --mat-sys-#{$name}-weight: #{$weight};
+  --mat-sys-#{$name}-size: #{$size};
+  --mat-sys-#{$name}-line-height: #{$line-height};
+}
 
 html {
   height: 100%;
   @include mat.theme(
     (
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: theme-colors.$primary-palette,
+        tertiary: theme-colors.$tertiary-palette,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: 'Barlow',
+        brand-family: 'Barlow Condensed',
+        bold-weight: 600,
+        medium-weight: 500,
+        regular-weight: 400,
+      ),
       density: 0,
+    )
+  );
+  @include mat.theme-overrides(
+    (
+      primary: var(--brand),
+      on-primary: #ffffff,
+      primary-container: var(--brand-tint),
+      on-primary-container: var(--brand),
+      secondary: var(--iron),
+      on-secondary: #ffffff,
+      secondary-container: #e9ecef,
+      on-secondary-container: var(--ink),
+      tertiary: var(--done),
+      on-tertiary: #ffffff,
+      tertiary-container: var(--done-tint),
+      on-tertiary-container: var(--done),
+      error: var(--missed),
+      on-error: #ffffff,
+      error-container: var(--missed-tint),
+      on-error-container: var(--missed),
+      background: var(--paper),
+      on-background: var(--ink),
+      surface: var(--paper),
+      on-surface: var(--ink),
+      surface-variant: #e9ecef,
+      on-surface-variant: var(--iron),
+      surface-container-lowest: var(--surface),
+      surface-container-low: var(--surface),
+      surface-container: var(--surface),
+      surface-container-high: #eceeeb,
+      surface-container-highest: #e4e7e4,
+      outline: var(--iron),
+      outline-variant: var(--rule),
     )
   );
 }
 
-body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
+html {
+  @include type-token(body-medium, 400, 0.9375rem, 1.375rem, var(--body));
+  @include type-token(body-small, 400, 0.8125rem, 1.125rem, var(--body));
+  @include type-token(label-large, 500, 0.9375rem, 1.25rem, var(--body));
+  @include type-token(label-medium, 500, 0.8125rem, 1.125rem, var(--body));
+  @include type-token(label-small, 500, 0.8125rem, 1.125rem, var(--body));
+  @include type-token(title-medium, 600, 1.125rem, 1.5rem, var(--display));
+  @include type-token(title-large, 600, 1.375rem, 1.75rem, var(--display));
+  @include type-token(headline-small, 600, 1.5rem, 2rem, var(--display));
+  @include type-token(headline-medium, 600, 1.75rem, 2.25rem, var(--display));
+  @include type-token(headline-large, 600, 2rem, 2.5rem, var(--display));
+}
 
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
+body {
+  color-scheme: light;
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
+  font: 400 15px/1.45 var(--body);
+  // Columns of kilograms and reps line up in both families.
+  font-variant-numeric: tabular-nums;
   margin: 0;
   height: 100%;
 }
-/* You can add global styles to this file, and also import other style files */
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--display);
+  font-weight: 600;
+}
+
+// One link style. Material's own link-shaped buttons (`a[mat-button]`) keep theirs.
+a:not([class*='mat-mdc-'], [class*='mdc-']) {
+  color: var(--brand);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+:where(a, select, input, summary):focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+// One form field style. Material form fields are outlined (see `MAT_FORM_FIELD_DEFAULT_OPTIONS`).
+// A native control a page cannot swap for a Material one, such as the numeric inputs of the session
+// log, takes the same outline from this class on its `<label>`.
+.outlined-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+
+  .field {
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-label-medium);
+  }
+
+  :is(input, select) {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0 var(--s4);
+    border: 1px solid var(--mat-sys-outline);
+    border-radius: var(--mat-sys-corner-extra-small);
+    background: var(--surface);
+    color: var(--mat-sys-on-surface);
+    font: var(--mat-sys-body-large);
+
+    &:hover {
+      border-color: var(--ink);
+    }
+
+    &:focus-visible {
+      border-color: var(--brand);
+      outline: 2px solid var(--brand);
+      outline-offset: -2px;
+      border-radius: var(--mat-sys-corner-extra-small);
+    }
+
+    &.ng-touched.ng-invalid {
+      border-color: var(--mat-sys-error);
+    }
+  }
+}
+
+// The large numeric variant for the athlete's log: a thumb-sized target with condensed figures.
+.outlined-field.large :is(input, select) {
+  min-height: 3.5rem;
+  font: 600 1.5rem/1 var(--display);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
