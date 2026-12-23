@@ -148,6 +148,13 @@ The cost: moving an exercise to another session is a remove, then an add. Drag a
 - **Why.** The clock was UTC and the web app used the browser's date. Between midnight and 01:00 in winter, or 02:00 in summer, Paris was a day ahead of the API: publishing, adherence and estimates used yesterday, and the athlete home looked for a session on another day than the API.
 - **Rejected.** A zone per account: coaches and athletes are in one country for now, and a per-account zone needs a setting, a migration and a choice of whose zone counts when a coach and an athlete differ. Out of scope until users in another zone ask for it. Computing the date in the browser with a hard-coded zone: it copies the API's configuration into the front end, which then drifts.
 
+## Look
+
+**D45. The app has its own theme: Material 3 retheme, Barlow served by the app, one date format.** Material takes a custom primary palette built from the accent `#2340C8`; the approved values (chalk `#F4F5F3`, ink `#16181D`, grey `#5B6470`, done `#1E7A45`, short `#B26A00`, missed `#B42B26`) are pinned as CSS tokens in `web/src/styles.scss` and fed to `mat.theme-overrides()`. Text is Barlow, headings and figures are Barlow Condensed with tabular figures. The woff2 files (Latin subset, SIL OFL) are committed under `web/public/fonts/` with their licence, and the page asks no font service for anything. Dates go through one pipe, `appDate`: "Thu 17 Dec" in the current year, "17 Dec 2025" in another, and "yesterday evening" for log times. A status chip (`app-status-chip`) pairs a colour with an icon and a label. Material form fields are outlined; the few native controls (the maxes form and the numeric inputs of the session log) take the same outline from the `outlined-field` class. (#69)
+
+- **Why.** Stock azure and Roboto, browser-blue links, three date formats, two form styles and one chip for every status made the app look unfinished (design review A2, A5, A6, A9).
+- **Rejected.** An npm package for the fonts: a new dependency for six static files. Material Symbols from a font service: no page uses a Material icon, and the chip icons are inline SVG. Converting the native controls to Material fields: it changes page templates and specs, which belongs with the log redesign (#74). `#B26A00` as small text: 4.2:1 on white, so the short colour is a fill or a border and `#8F5400` is its text twin.
+
 ## Decided by trial at the milestone
 
 **T1. Authentication.** Settled by D24: the API issues its own JWTs.
