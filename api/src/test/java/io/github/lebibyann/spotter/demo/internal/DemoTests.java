@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.client.RestClient;
@@ -40,6 +41,21 @@ class DemoTests {
 	void oneClickSignsInTheDemoCoachOrTheDemoAthlete() {
 		assertThat(me(demo("coach")).get("role").asString()).isEqualTo("COACH");
 		assertThat(me(demo("athlete")).get("role").asString()).isEqualTo("ATHLETE");
+	}
+
+	@Test
+	void aDemoSignInStaysSignedInWithARefreshTokenLikeAnyOther() {
+		var signedIn = api.anonymous().post().uri("/api/v1/auth/demo/athlete").retrieve().toEntity(JsonNode.class);
+		var cookie = signedIn.getHeaders().getFirst(HttpHeaders.SET_COOKIE);
+		assertThat(cookie).startsWith("spotter_refresh=").contains("; HttpOnly", "; SameSite=Strict");
+
+		var refreshed = api.anonymous().post().uri("/api/v1/auth/refresh")
+			.header(HttpHeaders.COOKIE, cookie.substring(0, cookie.indexOf(';'))).retrieve().toEntity(JsonNode.class);
+
+		assertThat(refreshed.getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(refreshed.getBody().get("demo").asBoolean()).isTrue();
+		assertThat(me(api.withToken(refreshed.getBody().get("token").asString())).get("id"))
+			.isEqualTo(me(api.withToken(signedIn.getBody().get("token").asString())).get("id"));
 	}
 
 	@Test

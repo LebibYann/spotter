@@ -4,7 +4,6 @@ import io.github.lebibyann.spotter.identity.DemoAccounts;
 import io.github.lebibyann.spotter.identity.DemoAccountsReset;
 import io.github.lebibyann.spotter.identity.DemoCast;
 import io.github.lebibyann.spotter.shared.security.Role;
-import io.github.lebibyann.spotter.shared.security.TokenIssuer;
 import io.github.lebibyann.spotter.shared.web.ResourceNotFound;
 import java.security.SecureRandom;
 import java.util.Base64;
@@ -35,12 +34,12 @@ class DemoAccountService implements DemoAccounts {
 
 	private final AccountRepository accounts;
 	private final PasswordEncoder passwords;
-	private final TokenIssuer tokens;
+	private final RefreshTokens tokens;
 	private final JdbcClient jdbc;
 	private final ApplicationEventPublisher events;
 	private final SecureRandom random = new SecureRandom();
 
-	DemoAccountService(AccountRepository accounts, PasswordEncoder passwords, TokenIssuer tokens, JdbcClient jdbc,
+	DemoAccountService(AccountRepository accounts, PasswordEncoder passwords, RefreshTokens tokens, JdbcClient jdbc,
 			ApplicationEventPublisher events) {
 		this.accounts = accounts;
 		this.passwords = passwords;
@@ -63,16 +62,16 @@ class DemoAccountService implements DemoAccounts {
 		return new DemoCast(coach, athletes);
 	}
 
-	/** @return a token for the demo coach or the first demo athlete, or 404 before the first reset */
-	@Transactional(readOnly = true)
-	String signIn(Role role) {
+	/** @return the tokens of the demo coach or the first demo athlete, or 404 before the first reset */
+	@Transactional
+	SignedIn signIn(Role role) {
 		var cast = switch (role) {
 			case COACH -> COACH;
 			case ATHLETE -> ATHLETES.getFirst();
 			case ADMIN -> throw new ResourceNotFound();
 		};
 		var account = accounts.findByEmail(cast.email()).filter(Account::isDemo).orElseThrow(ResourceNotFound::new);
-		return tokens.issue(account.id(), account.role());
+		return tokens.start(account);
 	}
 
 	private UUID ensure(Cast cast) {
