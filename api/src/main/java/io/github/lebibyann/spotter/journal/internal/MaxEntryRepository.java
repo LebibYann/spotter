@@ -16,6 +16,8 @@ interface MaxEntryRepository extends JpaRepository<MaxEntry, Long> {
 	Optional<MaxEntry> findFirstByAthleteIdAndExerciseIdOrderByRecordedOnDescIdDesc(UUID athleteId,
 			UUID exerciseId);
 
+	void deleteByLoggedSessionId(UUID loggedSessionId);
+
 	@Query(nativeQuery = true, value = """
 		select distinct on (exercise_id) *
 		from athlete_max

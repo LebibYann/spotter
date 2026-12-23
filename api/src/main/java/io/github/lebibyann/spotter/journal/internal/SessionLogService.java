@@ -124,7 +124,7 @@ class SessionLogService {
 		catch (DataIntegrityViolationException simultaneousLog) {
 			throw alreadyLogged();
 		}
-		considerSets(athleteId, sets, now);
+		considerSets(athleteId, log.id(), sets, now);
 		events.publishEvent(new SessionLogged(athleteId, planned.id(), planned.programId(), planned.version(),
 				setsLogged(sets), setsPlanned(planned), planned.on(), now));
 		return LogView.of(log);
@@ -150,16 +150,18 @@ class SessionLogService {
 		requirePlannedExercises(planned, sets);
 		var now = clock.instant();
 		log.correct(sets, now);
-		considerSets(athleteId, sets, now);
+		// The first version's estimates go: only the corrected sets may raise the max (R4).
+		maxes.dropEstimatesOf(log.id());
+		considerSets(athleteId, log.id(), sets, now);
 		events.publishEvent(new SessionCorrected(athleteId, plannedSessionId, setsLogged(sets), setsPlanned(planned),
 				now));
 		return LogView.of(log);
 	}
 
-	/** Each set may raise the athlete's max (R4). */
-	private void considerSets(UUID athleteId, List<LoggedSet> sets, Instant now) {
+	/** Each set of the log may raise the athlete's max (R4). */
+	private void considerSets(UUID athleteId, UUID logId, List<LoggedSet> sets, Instant now) {
 		var today = LocalDate.ofInstant(now, clock.getZone());
-		sets.forEach(set -> maxes.considerSet(athleteId, set.exerciseId(), set.kg(), set.reps(), today));
+		sets.forEach(set -> maxes.considerSet(athleteId, logId, set.exerciseId(), set.kg(), set.reps(), today));
 	}
 
 	private static void requirePlannedExercises(PlannedSessionView planned, List<LoggedSet> sets) {

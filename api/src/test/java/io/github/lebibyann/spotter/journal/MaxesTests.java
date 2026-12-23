@@ -68,7 +68,7 @@ class MaxesTests {
 		record(athlete, squat, "140", MONDAY);
 		record(athlete, squat, "145", MONDAY.plusDays(7));
 		record(athlete, bench, "100", MONDAY);
-		maxes.considerSet(athlete, squat, new BigDecimal("140"), 5, MONDAY.plusDays(10));
+		maxes.considerSet(athlete, UUID.randomUUID(), squat, new BigDecimal("140"), 5, MONDAY.plusDays(10));
 
 		var history = asAthlete(athlete).get().uri("/api/v1/athlete/maxes/{id}", squat).retrieve().toEntity(LIST);
 
@@ -84,11 +84,11 @@ class MaxesTests {
 	void aSetRecordsAnEstimateOnlyWhenItExceedsTheMax() {
 		record(athlete, squat, "80", MONDAY);
 
-		maxes.considerSet(athlete, squat, new BigDecimal("60"), 10, MONDAY.plusDays(1));
+		maxes.considerSet(athlete, UUID.randomUUID(), squat, new BigDecimal("60"), 10, MONDAY.plusDays(1));
 		assertThat(maxes.current(athlete, squat)).hasValueSatisfying(kg -> assertThat(kg).isEqualByComparingTo("80"));
-		maxes.considerSet(athlete, squat, new BigDecimal("80"), 11, MONDAY.plusDays(2));
+		maxes.considerSet(athlete, UUID.randomUUID(), squat, new BigDecimal("80"), 11, MONDAY.plusDays(2));
 		assertThat(maxes.current(athlete, squat)).hasValueSatisfying(kg -> assertThat(kg).isEqualByComparingTo("80"));
-		maxes.considerSet(athlete, squat, new BigDecimal("75"), 3, MONDAY.plusDays(3));
+		maxes.considerSet(athlete, UUID.randomUUID(), squat, new BigDecimal("75"), 3, MONDAY.plusDays(3));
 		assertThat(maxes.current(athlete, squat)).hasValueSatisfying(kg -> assertThat(kg).isEqualByComparingTo("82.5"));
 
 		var history = asAthlete(athlete).get().uri("/api/v1/athlete/maxes/{id}", squat).retrieve().toEntity(LIST);
@@ -97,7 +97,7 @@ class MaxesTests {
 
 	@Test
 	void aLaterTestReplacesAHigherEstimate() {
-		maxes.considerSet(athlete, squat, new BigDecimal("100"), 5, MONDAY);
+		maxes.considerSet(athlete, UUID.randomUUID(), squat, new BigDecimal("100"), 5, MONDAY);
 		record(athlete, squat, "110", MONDAY.plusDays(1));
 
 		assertThat(maxes.current(athlete, squat)).hasValueSatisfying(kg -> assertThat(kg).isEqualByComparingTo("110"));

@@ -68,6 +68,10 @@ class LoggedSession {
 		this.correctedAt = at;
 	}
 
+	UUID id() {
+		return id;
+	}
+
 	UUID plannedSessionId() {
 		return plannedSessionId;
 	}

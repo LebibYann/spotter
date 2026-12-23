@@ -27,9 +27,16 @@ class MaxService implements Maxes {
 
 	@Override
 	@Transactional
-	public void considerSet(UUID athleteId, UUID exerciseId, BigDecimal kg, int reps, LocalDate on) {
+	public void considerSet(UUID athleteId, UUID loggedSessionId, UUID exerciseId, BigDecimal kg, int reps,
+			LocalDate on) {
 		EstimatedMax.replacing(current(athleteId, exerciseId), kg, reps)
-			.ifPresent(estimate -> entries.save(new MaxEntry(athleteId, exerciseId, estimate, on, MaxSource.ESTIMATED)));
+			.ifPresent(estimate -> entries.save(MaxEntry.estimated(athleteId, loggedSessionId, exerciseId, estimate, on)));
+	}
+
+	@Override
+	@Transactional
+	public void dropEstimatesOf(UUID loggedSessionId) {
+		entries.deleteByLoggedSessionId(loggedSessionId);
 	}
 
 	@Transactional
