@@ -2,7 +2,7 @@
 
 How spotter is laid out and which boundaries hold. The reasons are in `docs/DECISIONS.md`.
 
-**Milestone 2 is under way.** The seven module packages exist. `identity` holds coach and athlete sign-up, sign-in, `GET /api/v1/me`, coach profiles and settings, the directory and subscriptions, exposes `Coaches` and `Roster`, and publishes `SubscriptionStarted` and `SubscriptionEnded`; where the demo runs, it adds the demo sign-in, exposes `DemoAccounts` and publishes `DemoAccountsReset`, which `journal`, `programs`, `exercises` and `tracking` answer by deleting the demo accounts' rows; `demo` seeds and resets the demo data through the API (D41); `exercises` serves the library and exposes `ExerciseCatalog`; `journal` keeps athletes' maxes (R4) and exposes `Maxes`, shows athletes their sessions with computed loads (R3) and marks those a new version moved (D38), records and corrects logged sessions (R6), lets a coach read their athlete's maxes and the logs of the sessions they assigned (R1), and publishes `SessionLogged` and `SessionCorrected`; `programs` holds drafts and frozen versions (D6, D7), assigns them as per-athlete plans that follow new versions (D31, R2), lets a coach edit one athlete's planned session, exposes `Schedule`, `PlanLogging` and the load rule `TargetLoad` (R3), and listens to `SubscriptionEnded`; `tracking` keeps the sets logged per session from `SessionLogged` and `SessionCorrected` and serves a coach their athlete's adherence (R5); `notification` is empty. The shared kernel holds security, errors and API docs. Each boundary says when it is built.
+**Milestone 2 is under way.** The seven module packages exist. `identity` holds coach and athlete sign-up, sign-in, the rotating refresh token and sign-out (D43), `GET /api/v1/me`, coach profiles and settings, the directory and subscriptions, exposes `Coaches` and `Roster`, and publishes `SubscriptionStarted` and `SubscriptionEnded`; where the demo runs, it adds the demo sign-in, exposes `DemoAccounts` and publishes `DemoAccountsReset`, which `journal`, `programs`, `exercises` and `tracking` answer by deleting the demo accounts' rows; `demo` seeds and resets the demo data through the API (D41); `exercises` serves the library and exposes `ExerciseCatalog`; `journal` keeps athletes' maxes (R4) and exposes `Maxes`, shows athletes their sessions with computed loads (R3) and marks those a new version moved (D38), records and corrects logged sessions (R6), lets a coach read their athlete's maxes and the logs of the sessions they assigned (R1), and publishes `SessionLogged` and `SessionCorrected`; `programs` holds drafts and frozen versions (D6, D7), assigns them as per-athlete plans that follow new versions (D31, R2), lets a coach edit one athlete's planned session, exposes `Schedule`, `PlanLogging` and the load rule `TargetLoad` (R3), and listens to `SubscriptionEnded`; `tracking` keeps the sets logged per session from `SessionLogged` and `SessionCorrected` and serves a coach their athlete's adherence (R5); `notification` is empty. The shared kernel holds security, errors and API docs. Each boundary says when it is built.
 
 ## Layout
 
@@ -36,11 +36,11 @@ The front end calls only the API. When an athlete logs a session, `journal` publ
 ## Front end
 
 ```
-web/src/app/core/auth/   Session (the token), the interceptor that sends it, the role guard
+web/src/app/core/auth/   Session (the token, in memory), RefreshToken, the interceptor that sends it, the role guard
 web/src/app/features/    one folder per area: home, sign-in, coach, athlete, admin
 ```
 
-The interceptor sends the token to `/api/` only. On a 401 it asks `Reauthentication` to sign the same user in again, then resends the request once. `core/auth` declares that seam; `features/sign-in` provides the dialog behind it, in `app.config.ts`.
+The access token lives in memory only. On start, the app asks `RefreshToken` for one from the refresh cookie (D43). The interceptor sends the token to `/api/` only, and never to `/api/v1/auth/`. On a 401 it refreshes silently, one request shared by every caller, then resends the request once; only if the refresh fails does it ask `Reauthentication` to sign the same user in again. `core/auth` declares that seam; `features/sign-in` provides the dialog behind it, in `app.config.ts`.
 
 Each role has a lazy route group behind `requireRole`, in `features/<role>/<role>.routes.ts`. A feature adds its pages to its role's routes file and leaves `app.routes.ts` alone.
 

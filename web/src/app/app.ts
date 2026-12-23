@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { RefreshToken } from './core/auth/refresh-token';
 import { Session } from './core/auth/session';
 import { DraftStore } from './features/athlete/sessions/draft-store';
 
@@ -25,13 +26,14 @@ import { DraftStore } from './features/athlete/sessions/draft-store';
 })
 export class App {
   protected readonly session = inject(Session);
+  private readonly refreshToken = inject(RefreshToken);
   private readonly router = inject(Router);
   private readonly drafts = inject(DraftStore);
 
   protected signOut(): void {
     const user = this.session.user();
     if (user) this.drafts.clearAthlete(user.id);
-    this.session.end();
+    this.refreshToken.signOut();
     void this.router.navigateByUrl('/sign-in');
   }
 }

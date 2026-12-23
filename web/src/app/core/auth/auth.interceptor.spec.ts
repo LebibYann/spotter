@@ -14,6 +14,7 @@ import { fakeToken } from './test-tokens';
 
 const ME = 'b2a7c2f0-0000-4000-8000-000000000001';
 const SOMEONE_ELSE = 'b2a7c2f0-0000-4000-8000-000000000002';
+const REFRESH = '/api/v1/auth/refresh';
 
 /** Stands for the sign-in dialog: whoever it is told to sign in, signs in, with a fresh token. */
 class FakeReauthentication extends Reauthentication {
@@ -34,7 +35,6 @@ describe('authInterceptor', () => {
   let reauthentication: FakeReauthentication;
 
   beforeEach(() => {
-    sessionStorage.clear();
     reauthentication = new FakeReauthentication();
     TestBed.configureTestingModule({
       providers: [
@@ -47,7 +47,10 @@ describe('authInterceptor', () => {
     backend = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => backend.verify());
+  afterEach(() => {
+    backend.verify();
+    TestBed.inject(Session).end();
+  });
 
   it('sends the token as a bearer header', () => {
     const token = fakeToken('COACH');
@@ -72,6 +75,14 @@ describe('authInterceptor', () => {
     http.get('/api/v1/me').subscribe();
 
     expect(backend.expectOne('/api/v1/me').request.headers.has('Authorization')).toBe(false);
+  });
+
+  it('sends no bearer token to the auth routes, so a stale one cannot block a refresh', () => {
+    TestBed.inject(Session).start(fakeToken('COACH'));
+
+    http.post('/api/v1/auth/refresh', null).subscribe();
+
+    expect(backend.expectOne('/api/v1/auth/refresh').request.headers.has('Authorization')).toBe(false);
   });
 
   it('sends the token to the API only', () => {
@@ -102,9 +113,81 @@ describe('authInterceptor', () => {
 
     beforeEach(() => TestBed.inject(Session).start(fakeToken('ATHLETE', -60, ME)));
 
-    it('asks the same user to sign in again, then sends the request once more with the new token', () => {
+    /** The refresh cookie earns a fresh access token for this account. */
+    function refreshAs(id: string, demo = false): void {
+      const refresh = backend.expectOne(REFRESH);
+      expect(refresh.request.method).toBe('POST');
+      refresh.flush({ token: fakeToken('ATHLETE', 900, id), demo });
+    }
+
+    /** The refresh cookie is missing, expired or revoked. */
+    function refreshRefused(): void {
+      backend.expectOne(REFRESH).flush(null, unauthorized);
+    }
+
+    it('refreshes silently, then sends the request once more with the new token', () => {
       get();
       backend.expectOne('/api/v1/me').flush(null, unauthorized);
+      refreshAs(ME);
+
+      const retried = backend.expectOne('/api/v1/me');
+      expect(retried.request.headers.get('Authorization')).toBe(
+        `Bearer ${TestBed.inject(Session).accessToken()}`,
+      );
+      retried.flush({ id: ME });
+      expect(body).toEqual({ id: ME });
+      expect(reauthentication.asked).toHaveLength(0);
+    });
+
+    it('shares one refresh between requests refused at once', () => {
+      get('/api/v1/me');
+      get('/api/v1/athlete/plan');
+      backend.expectOne('/api/v1/me').flush(null, unauthorized);
+      backend.expectOne('/api/v1/athlete/plan').flush(null, unauthorized);
+
+      refreshAs(ME);
+
+      backend.expectOne('/api/v1/me').flush({});
+      backend.expectOne('/api/v1/athlete/plan').flush({});
+      expect(reauthentication.asked).toHaveLength(0);
+    });
+
+    it('resends without refreshing again when a refresh already replaced the refused token', () => {
+      get('/api/v1/me');
+      get('/api/v1/athlete/plan');
+      backend.expectOne('/api/v1/me').flush(null, unauthorized);
+      refreshAs(ME);
+      backend.expectOne('/api/v1/me').flush({});
+
+      backend.expectOne('/api/v1/athlete/plan').flush(null, unauthorized);
+
+      backend.expectNone(REFRESH);
+      backend.expectOne('/api/v1/athlete/plan').flush({});
+      expect(reauthentication.asked).toHaveLength(0);
+    });
+
+    it('keeps the demo flag the refresh reports', () => {
+      get();
+      backend.expectOne('/api/v1/me').flush(null, unauthorized);
+      refreshAs(ME, true);
+      backend.expectOne('/api/v1/me').flush({});
+
+      expect(TestBed.inject(Session).demo()).toBe(true);
+    });
+
+    it('asks the user to sign in again when the refresh names another account', () => {
+      get();
+      backend.expectOne('/api/v1/me').flush(null, unauthorized);
+      refreshAs(SOMEONE_ELSE);
+
+      expect(reauthentication.asked.map((user) => user.id)).toEqual([ME]);
+      backend.expectOne('/api/v1/me').flush({});
+    });
+
+    it('asks the same user to sign in again when the refresh is refused, then sends the request once more', () => {
+      get();
+      backend.expectOne('/api/v1/me').flush(null, unauthorized);
+      refreshRefused();
 
       expect(reauthentication.asked.map((user) => user.id)).toEqual([ME]);
       const retried = backend.expectOne('/api/v1/me');
@@ -121,6 +204,7 @@ describe('authInterceptor', () => {
 
       get();
       backend.expectOne('/api/v1/me').flush(null, unauthorized);
+      refreshRefused();
 
       backend.expectNone('/api/v1/me');
       expect((failure as HttpErrorResponse).status).toBe(401);
@@ -131,6 +215,7 @@ describe('authInterceptor', () => {
 
       get();
       backend.expectOne('/api/v1/me').flush(null, unauthorized);
+      refreshRefused();
 
       backend.expectNone('/api/v1/me');
       expect((failure as HttpErrorResponse).status).toBe(401);
@@ -139,6 +224,7 @@ describe('authInterceptor', () => {
     it('asks only once: a second 401 is passed on', () => {
       get();
       backend.expectOne('/api/v1/me').flush(null, unauthorized);
+      refreshRefused();
       backend.expectOne('/api/v1/me').flush(null, unauthorized);
 
       expect(reauthentication.asked).toHaveLength(1);
@@ -159,6 +245,7 @@ describe('authInterceptor', () => {
       get();
       backend.expectOne('/api/v1/me').flush(null, unauthorized);
 
+      backend.expectNone(REFRESH);
       expect(reauthentication.asked).toHaveLength(0);
       expect((failure as HttpErrorResponse).status).toBe(401);
     });

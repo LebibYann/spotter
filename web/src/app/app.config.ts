@@ -1,9 +1,16 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  ApplicationConfig,
+  inject,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideRouter } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { Reauthentication } from './core/auth/reauthentication';
+import { RefreshToken } from './core/auth/refresh-token';
 import { SignInAgain } from './features/sign-in/sign-in-again';
 
 export const appConfig: ApplicationConfig = {
@@ -12,5 +19,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor])),
     { provide: Reauthentication, useClass: SignInAgain },
+    // The access token lives in memory only (D43): a new tab or a reload signs in again from the refresh
+    // cookie before the first route is guarded.
+    provideAppInitializer(() => firstValueFrom(inject(RefreshToken).refresh())),
   ],
 };

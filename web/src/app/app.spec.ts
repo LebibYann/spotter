@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
@@ -9,9 +11,10 @@ describe('App toolbar', () => {
   let toolbar: HTMLElement;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([{ path: '**', children: [] }])] });
-    // The token lives in sessionStorage, which other specs may have filled.
-    TestBed.inject(Session).end();
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter([{ path: '**', children: [] }]), provideHttpClient(), provideHttpClientTesting()],
+    });
     fixture = TestBed.createComponent(App);
     toolbar = (fixture.nativeElement as HTMLElement).querySelector('mat-toolbar')!;
   });
@@ -26,7 +29,7 @@ describe('App toolbar', () => {
     expect(labels()).toEqual(['spotter', 'Sign in', 'Sign up']);
   });
 
-  it('signs the user out and goes to the sign-in page', async () => {
+  it('signs the user out, revokes the refresh cookie and goes to the sign-in page', async () => {
     const session = TestBed.inject(Session);
     session.start(fakeToken('COACH'));
     fixture.detectChanges();
@@ -37,6 +40,7 @@ describe('App toolbar', () => {
     fixture.detectChanges();
 
     expect(session.user()).toBeNull();
+    TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: '/api/v1/auth/sign-out' }).flush(null);
     expect(TestBed.inject(Router).url).toBe('/sign-in');
     expect(labels()).toEqual(['spotter', 'Sign in', 'Sign up']);
   });
@@ -54,6 +58,7 @@ describe('App toolbar', () => {
 
     expect(localStorage.getItem(`spotter.draft.${athlete}.s1.1`)).toBeNull();
     expect(localStorage.getItem(`spotter.draft.${other}.s1.1`)).not.toBeNull();
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/auth/sign-out').flush(null);
     localStorage.clear();
   });
 });

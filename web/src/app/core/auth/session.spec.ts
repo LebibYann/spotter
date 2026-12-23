@@ -3,7 +3,7 @@ import { Session } from './session';
 import { fakeToken } from './test-tokens';
 
 describe('Session', () => {
-  beforeEach(() => sessionStorage.clear());
+  afterEach(() => TestBed.inject(Session).end());
 
   it('reads the user and role from the token', () => {
     const session = TestBed.inject(Session);
@@ -20,11 +20,14 @@ describe('Session', () => {
     expect(session.accessToken()).toBeNull();
   });
 
-  it('survives a reload of the page within the tab', () => {
-    TestBed.inject(Session).start(fakeToken('ATHLETE'));
+  it('keeps the token in memory only: a reload starts signed out, until the refresh cookie restores it', () => {
+    TestBed.inject(Session).start(fakeToken('ATHLETE'), { demo: true });
     TestBed.resetTestingModule();
 
-    expect(TestBed.inject(Session).user()?.role).toBe('ATHLETE');
+    expect(TestBed.inject(Session).user()).toBeNull();
+    expect(TestBed.inject(Session).demo()).toBe(false);
+    expect(sessionStorage.length).toBe(0);
+    expect(localStorage.getItem('spotter.token')).toBeNull();
   });
 
   it('forgets the user when the session ends', () => {
@@ -33,7 +36,6 @@ describe('Session', () => {
     session.end();
 
     expect(session.user()).toBeNull();
-    expect(sessionStorage.length).toBe(0);
   });
 
   it('treats a malformed token as signed out', () => {
@@ -44,10 +46,9 @@ describe('Session', () => {
     expect(session.accessToken()).toBeNull();
   });
 
-  it('remembers a demo sign-in across a reload, until the session ends or a password sign-in replaces it', () => {
-    TestBed.inject(Session).start(fakeToken('ATHLETE'), { demo: true });
-    TestBed.resetTestingModule();
+  it('remembers a demo sign-in until the session ends or a password sign-in replaces it', () => {
     const session = TestBed.inject(Session);
+    session.start(fakeToken('ATHLETE'), { demo: true });
     expect(session.demo()).toBe(true);
 
     session.start(fakeToken('ATHLETE'));
@@ -55,7 +56,6 @@ describe('Session', () => {
 
     session.start(fakeToken('ATHLETE'), { demo: true });
     session.end();
-    TestBed.resetTestingModule();
-    expect(TestBed.inject(Session).demo()).toBe(false);
+    expect(session.demo()).toBe(false);
   });
 });

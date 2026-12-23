@@ -21,7 +21,6 @@ describe('Signing in again after the token expired', () => {
   let failure: unknown;
 
   beforeEach(() => {
-    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
@@ -54,6 +53,8 @@ describe('Signing in again after the token expired', () => {
       .post(SAVE_URL, { sets: [] })
       .subscribe({ next: (body) => (saved = body), error: (error: unknown) => (failure = error) });
     http.expectOne(SAVE_URL).flush(null, unauthorized);
+    // The refresh cookie is gone too (D43), so the user signs in again.
+    http.expectOne('/api/v1/auth/refresh').flush(null, unauthorized);
     await settle();
   }
 
@@ -168,6 +169,8 @@ describe('Signing in again after the token expired', () => {
     client.get('/api/v1/b').subscribe((body) => answers.push(body));
     http.expectOne('/api/v1/a').flush(null, unauthorized);
     http.expectOne('/api/v1/b').flush(null, unauthorized);
+    // One refresh for both, refused: the cookie is gone too.
+    http.expectOne('/api/v1/auth/refresh').flush(null, unauthorized);
     await settle();
 
     expect(document.querySelectorAll('app-sign-in-again')).toHaveLength(1);
