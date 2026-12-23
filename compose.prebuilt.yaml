@@ -1,0 +1,16 @@
+# Builds the api and web images from the artifacts scripts/check.sh already produced,
+# instead of downloading every dependency again inside the image build:
+#   docker compose -f compose.yaml -f compose.prebuilt.yaml up --build
+# Run the Maven build and "npm run build" first. A fresh clone uses compose.yaml alone.
+
+services:
+  api:
+    build:
+      target: prebuilt
+      additional_contexts:
+        artifact: ./api/target
+  web:
+    build:
+      target: prebuilt
+      additional_contexts:
+        artifact: ./web/dist/web/browser
