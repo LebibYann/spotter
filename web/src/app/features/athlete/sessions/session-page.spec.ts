@@ -100,7 +100,7 @@ describe('SessionPage', () => {
   const setValue = (label: string, value: string) => {
     const field = input(label);
     field.value = value;
-    field.dispatchEvent(new Event('input'));
+    field.dispatchEvent(new Event('input', { bubbles: true }));
   };
   const submit = async () => {
     page.querySelector('form')!.dispatchEvent(new Event('submit'));
@@ -257,6 +257,65 @@ describe('SessionPage', () => {
       expect(input('Back Squat set 1 RPE').value).toBe('8');
       expect(input('Back Squat set 2 RPE').value).toBe('9');
       expect(input('Back Squat set 2 kg').value).toBe('80');
+    });
+
+    it('are cleared once saved, so a reload shows the plan again', async () => {
+      await open(planned());
+      setValue('Back Squat set 1 RPE', '8');
+      setValue('Back Squat set 2 RPE', '9');
+      await submit();
+      saved('POST').flush(logOf(), { status: 201, statusText: 'Created' });
+      await settle();
+      answerSession(session({ exercises: [exercise({ sets: 2 })], log: null }));
+      await settle();
+
+      reload();
+      await open(planned());
+
+      expect(input('Back Squat set 1 RPE').value).toBe('');
+    });
+
+    it('stay on the device and the page says so when the save fails', async () => {
+      await open(planned());
+      setValue('Back Squat set 1 RPE', '8');
+      setValue('Back Squat set 2 RPE', '9');
+      await submit();
+      saved('POST').flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+
+      expect(page.querySelector('[role=alert]')!.textContent).toContain('kept on this device');
+
+      reload();
+      await open(planned());
+      expect(input('Back Squat set 1 RPE').value).toBe('8');
+    });
+
+    it('are not restored onto a session that moved to another version, and the page says so', async () => {
+      await open(planned());
+      setValue('Back Squat set 1 RPE', '8');
+      reload();
+      await open(session({ version: 2, movedToVersion: 2, exercises: [exercise({ sets: 2 })] }));
+
+      expect(input('Back Squat set 1 RPE').value).toBe('');
+      expect(page.textContent).toContain('Sets you typed for version 1 of this session were not restored');
+    });
+
+    it('are not shown to another athlete', async () => {
+      await open(planned());
+      setValue('Back Squat set 1 RPE', '8');
+      reload();
+      TestBed.inject(Session).start(fakeToken('ATHLETE', 900, 'a1000000-0000-4000-8000-000000000002'));
+      await open(planned());
+
+      expect(input('Back Squat set 1 RPE').value).toBe('');
+      expect(page.textContent).not.toContain('were not restored');
+    });
+
+    it('ignore a draft that is not a draft', async () => {
+      localStorage.setItem(`spotter.draft.${ATHLETE}.${ID}.1`, '{"not":"a draft"}');
+      await open(planned());
+
+      expect(input('Back Squat set 1 RPE').value).toBe('');
     });
   });
 

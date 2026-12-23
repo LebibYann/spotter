@@ -81,6 +81,34 @@ export function draftOf(session: AthleteSession): ExerciseDraft[] {
   });
 }
 
+/** What is kept of a draft: the values of every set, in order, and the exercise each belongs to. */
+export type StoredDraft = {
+  exerciseId: string;
+  sets: { kg: number | null; reps: number | null; rpe: number | null }[];
+}[];
+
+export function storedOf(draft: readonly ExerciseDraft[]): StoredDraft {
+  return draft.map(({ exercise, sets }) => ({
+    exerciseId: exercise.exerciseId,
+    sets: sets.map((set) => set.getRawValue()),
+  }));
+}
+
+/**
+ * Puts typed values back into the sets the session built. A block that no longer matches (another
+ * exercise, or another number of sets) keeps what the session gave it: nothing is guessed.
+ */
+export function restore(draft: readonly ExerciseDraft[], stored: StoredDraft): void {
+  draft.forEach(({ exercise, sets }, index) => {
+    const kept = stored[index];
+    if (kept?.exerciseId !== exercise.exerciseId || kept.sets.length !== sets.length) return;
+    sets.forEach((set, n) => {
+      const values = kept.sets[n];
+      if (values) set.setValue(values);
+    });
+  });
+}
+
 export function isValid(draft: readonly ExerciseDraft[]): boolean {
   return draft.every(({ sets }) => sets.every((set) => set.valid));
 }
