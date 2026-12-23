@@ -50,11 +50,11 @@
   }
 
   <h2>This week</h2>
-  @if (sessions.value().length === 0) {
+  @if (sessions.value().sessions.length === 0) {
     <p class="empty">Nothing is planned this week.</p>
   } @else {
     <ul class="week">
-      @for (session of sessions.value(); track session.id) {
+      @for (session of sessions.value().sessions; track session.id) {
         <li>
           <a [routerLink]="link(session)" [queryParams]="query(session)">
             <span class="day">{{ dayLabel(session.on) }}</span>

@@ -42,6 +42,8 @@ class SecurityConfig implements WebMvcConfigurer {
 	private static final String[] PUBLIC_ROUTES = {
 		"/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
 		AUTH_ROUTES + "**",
+		// Today's date in the API's zone (D44) is public knowledge, and the journey reads it before it signs in.
+		"/api/v1/today",
 	};
 
 	@Bean
@@ -64,11 +66,6 @@ class SecurityConfig implements WebMvcConfigurer {
 				.bearerTokenResolver(request -> request.getRequestURI().startsWith(AUTH_ROUTES) ? null : bearer.resolve(request))
 				.jwt(jwt -> jwt.jwtAuthenticationConverter(authorities)))
 			.build();
-	}
-
-	@Bean
-	Clock clock() {
-		return Clock.systemUTC();
 	}
 
 	@Bean

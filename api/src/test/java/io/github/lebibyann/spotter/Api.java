@@ -2,6 +2,7 @@ package io.github.lebibyann.spotter;
 
 import io.github.lebibyann.spotter.shared.security.Role;
 import io.github.lebibyann.spotter.shared.security.TokenIssuer;
+import java.time.ZoneId;
 import java.util.UUID;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
@@ -13,6 +14,9 @@ import org.springframework.web.client.RestClient;
  */
 @TestComponent
 public class Api {
+
+	/** The zone in which the API counts days (D44). A test that plans by date takes today in it. */
+	public static final ZoneId ZONE = ZoneId.of("Europe/Paris");
 
 	private final WebServerApplicationContext context;
 	private final TokenIssuer tokens;

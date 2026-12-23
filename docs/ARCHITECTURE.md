@@ -27,7 +27,7 @@ A modular monolith (D10) in seven Spring Modulith modules, each one package unde
 | `tracking` | adherence, check-ins, alerts, batch jobs (R5, R7) |
 | `notification` | outgoing email |
 | `demo` | seeds the demo data through the API and resets it, only where the demo runs (D39, D41) |
-| `shared` | open to all (D27): `CurrentUser`, `Role`, `TokenIssuer`, `ResourceNotFound`, OpenAPI setup. No business rule. |
+| `shared` | open to all (D27): `CurrentUser`, `Role`, `TokenIssuer`, `ResourceNotFound`, OpenAPI setup, and the `Clock` in the API's one zone with `GET /api/v1/today` (D44). No business rule. |
 
 A module keeps its public API in its root package and everything else in subpackages such as `internal`. Controllers live in `internal`: they are reached over HTTP, not by another module.
 

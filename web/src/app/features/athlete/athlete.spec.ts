@@ -32,24 +32,35 @@ describe('AthleteHome', () => {
     vi.useRealTimers();
   });
 
-  async function open(sessions: AthleteSession[]): Promise<void> {
+  async function open(
+    sessions: AthleteSession[],
+    // Tuesday 15 December 2026: the week runs from Monday 14 to Sunday 20.
+    { today = '2026-12-15', from = '2026-12-14', to = '2026-12-20' } = {},
+  ): Promise<void> {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/athlete', AthleteHome);
     harness.detectChanges();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    // Tuesday 15 December 2026: the week runs from Monday 14 to Sunday 20.
+    await answerToday(today, harness);
     http
       .expectOne(
         (r) =>
           r.url === '/api/v1/athlete/sessions' &&
-          r.params.get('from') === '2026-12-14' &&
-          r.params.get('to') === '2026-12-20',
+          r.params.get('from') === from &&
+          r.params.get('to') === to,
       )
       .flush({ sessions });
     noCoach();
     await new Promise((resolve) => setTimeout(resolve, 0));
     harness.detectChanges();
     page = harness.routeNativeElement as HTMLElement;
+  }
+
+  /** The API says which day it is today, in its own zone (D44). */
+  async function answerToday(date: string, harness: RouterTestingHarness): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    http.expectOne('/api/v1/today').flush({ date, zone: 'Europe/Paris' });
+    harness.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
   }
 
   /** The coach card above the home reads the subscription; its own spec covers what it shows. */
@@ -203,11 +214,23 @@ describe('AthleteHome', () => {
     expect(href).toBe('/athlete/sessions/b?on=2026-12-15');
   });
 
+  it('takes today and its week from the API’s date, not the browser’s', async () => {
+    // The browser says Tuesday 15 December; the API is already on Monday 21, a new week.
+    await open([session({ on: '2026-12-21' }), session({ id: 'b', session: 2, on: '2026-12-23' })], {
+      today: '2026-12-21',
+      from: '2026-12-21',
+      to: '2026-12-27',
+    });
+
+    expect(page.querySelectorAll('article.today')).toHaveLength(1);
+    expect(today()!.textContent).toContain('Week 2, session 1');
+  });
+
   it('says so when the sessions do not load', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/athlete', AthleteHome);
     harness.detectChanges();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await answerToday('2026-12-15', harness);
     http
       .expectOne((r) => r.url === '/api/v1/athlete/sessions')
       .flush(null, { status: 500, statusText: 'Server Error' });
