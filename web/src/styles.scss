@@ -200,6 +200,13 @@ a:not([class*='mat-mdc-'], [class*='mdc-']) {
   border-radius: 4px;
 }
 
+// In an outlined field the label floats over the control. Pointer events pass through it, so a click
+// lands on the control the label names: the control, not the label, is what a user or a test clicks.
+// Material sets `pointer-events: all` on the label with three classes, so this needs a fourth selector.
+mat-form-field.mat-mdc-form-field .mat-mdc-floating-label.mdc-floating-label {
+  pointer-events: none;
+}
+
 // One form field style. Material form fields are outlined (see `MAT_FORM_FIELD_DEFAULT_OPTIONS`).
 // A native control a page cannot swap for a Material one, such as the numeric inputs of the session
 // log, takes the same outline from this class on its `<label>`.
