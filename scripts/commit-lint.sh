@@ -4,13 +4,13 @@
 #   scripts/commit-lint.sh <revision-range>         every commit in the range, as CI runs it
 set -eu
 
-pattern='^(feat|fix|test|docs|refactor|perf|style|build|ci|chore)(\((api|web|db|infra|scripts|deps)\))?!?: [a-z]'
+pattern='^(feat|fix|test|docs|refactor|perf|style|build|ci|chore)(\((api|web|db|infra|scripts|deps|deps-dev)\))?!?: [a-z]'
 failed=0
 
 check() { # <label> <subject> <second line>
 	problem=
 	if ! printf '%s\n' "$2" | grep -Eq "$pattern"; then
-		problem="needs 'type(scope): subject' with a lowercase subject; types: feat fix test docs refactor perf style build ci chore; scopes: api web db infra scripts deps"
+		problem="needs 'type(scope): subject' with a lowercase subject; types: feat fix test docs refactor perf style build ci chore; scopes: api web db infra scripts deps deps-dev"
 	elif [ "${#2}" -gt 72 ]; then
 		problem="subject is ${#2} characters, the limit is 72"
 	elif [ -n "$3" ]; then

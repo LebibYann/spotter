@@ -52,7 +52,7 @@ The body says why, wrapped at 72 columns.
 ```
 
 - Types: `feat fix test docs refactor perf style build ci chore`.
-- Scopes, optional: `api`, `web`, `db`, `infra`, `scripts`, `deps`.
+- Scopes, optional: `api`, `web`, `db`, `infra`, `scripts`, `deps`, `deps-dev` (Dependabot uses it for development dependencies).
 - One logical change per commit. Keep a move and an edit in separate commits.
 - Run `scripts/setup.sh` once per clone to turn on the hook.
 
