@@ -1,3 +1,5 @@
+import { ChipStatus } from '../../shared/status-chip';
+import { formatDay, formatMoment } from '../../shared/dates';
 import { IsoDate, LoadType, SessionExercise, Target } from './athlete-api';
 
 /** How a session stands: still to do, done and open to correction, or done and locked (R6). */
@@ -16,6 +18,13 @@ export const STATUS_LABELS: Record<SessionStatus, string> = {
   PLANNED: 'To do',
   LOGGED: 'Logged',
   LOCKED: 'Locked',
+};
+
+/** A locked log is still a done session. */
+export const STATUS_CHIPS: Record<SessionStatus, ChipStatus> = {
+  PLANNED: 'todo',
+  LOGGED: 'done',
+  LOCKED: 'done',
 };
 
 /** The exercise's name. The API has none once the coach has deleted the exercise. */
@@ -69,22 +78,12 @@ export function weekOf(on: IsoDate): { from: IsoDate; to: IsoDate } {
   return { from: isoDate(monday), to: isoDate(sunday) };
 }
 
-/** `yyyy-MM-dd` as a short weekday and date, without a time zone shift. */
+/** `yyyy-MM-dd` in the app's one day format. */
 export function dayLabel(on: IsoDate): string {
-  const [year, month, day] = on.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
+  return formatDay(on);
 }
 
+/** An instant in the app's one moment format. */
 export function instantLabel(instant: string): string {
-  return new Date(instant).toLocaleString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatMoment(instant);
 }

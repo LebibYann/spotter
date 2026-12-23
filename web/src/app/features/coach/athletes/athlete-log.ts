@@ -1,10 +1,10 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { AthleteSession, LoggedSet, MaxEntry, SessionExercise } from '../../athlete/athlete-api';
 import { isoDate, loadTypeLabel } from '../../athlete/session-view';
 import { AthleteLogApi } from './athlete-log-api';
+import { AppDatePipe } from '../../../shared/app-date.pipe';
 
 const SOURCE_LABELS: Record<MaxEntry['source'], string> = {
   TESTED: 'Tested',
@@ -45,7 +45,7 @@ function byExercise(session: AthleteSession): LoggedExercise[] {
  */
 @Component({
   selector: 'app-athlete-log',
-  imports: [DatePipe, MatButtonModule],
+  imports: [AppDatePipe, MatButtonModule],
   templateUrl: './athlete-log.html',
   styleUrl: './athlete-log.scss',
 })

@@ -1,15 +1,15 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { ExerciseApi } from '../exercises/exercise-api';
 import { LOAD_TYPE_LABELS, ProgramApi } from './program-api';
+import { AppDatePipe } from '../../../shared/app-date.pipe';
 
 /** A published version, read-only: a version is never changed (D6). */
 @Component({
   selector: 'app-version-view',
-  imports: [DatePipe, RouterLink],
+  imports: [AppDatePipe, RouterLink],
   templateUrl: './version-view.html',
   styleUrl: './version-view.scss',
 })

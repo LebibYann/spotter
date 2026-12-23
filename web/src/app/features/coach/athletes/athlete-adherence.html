@@ -9,7 +9,7 @@
         <li class="cycle">
           <h4>
             @if (name) {
-              {{ name.program }}, from {{ name.from | date: 'd MMM y' }}
+              {{ name.program }}, from {{ name.from | appDate }}
             } @else {
               Program
             }

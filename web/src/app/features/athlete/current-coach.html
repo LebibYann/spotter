@@ -9,7 +9,7 @@
     } @else if (current.status === 'ACTIVE') {
       <p>
         Your coach is <strong>{{ current.coachName }}</strong>, since
-        {{ current.startedAt | date: 'mediumDate' }}.
+        {{ current.startedAt | appDate }}.
       </p>
       @if (confirmingEnd()) {
         <div class="actions" role="group" aria-label="End subscription">

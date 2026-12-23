@@ -31,14 +31,14 @@
       @for (session of plan.value().sessions; track session.id) {
         <li class="session" [attr.aria-label]="'Session of ' + session.on">
           <header class="session-head">
-            <h4>{{ session.on | date: 'EEE d MMM y' }}</h4>
+            <h4>{{ session.on | appDate }}</h4>
             <span class="where">
               {{ programName(session) }}, version {{ session.version }}, week {{ session.week }},
               session {{ session.session }}
             </span>
             <span class="flags">
               @if (session.logged) {
-                <span class="flag logged">Logged</span>
+                <app-status-chip status="done" label="Logged" />
               }
               @if (session.editedByHand) {
                 <span class="flag edited">Edited by hand</span>

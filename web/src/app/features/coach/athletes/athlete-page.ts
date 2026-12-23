@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -14,6 +13,8 @@ import { AthletePlanApi, AthleteSession } from './athlete-plan-api';
 import { EndSubscriptionDialog } from './end-subscription-dialog';
 import { SessionForm } from './session-form';
 import { SubscriptionApi } from './subscription-api';
+import { AppDatePipe } from '../../../shared/app-date.pipe';
+import { StatusChip } from '../../../shared/status-chip';
 
 /**
  * One athlete the coach follows: their plan, with the sessions edited by hand flagged and the ones
@@ -22,7 +23,15 @@ import { SubscriptionApi } from './subscription-api';
  */
 @Component({
   selector: 'app-athlete-page',
-  imports: [DatePipe, RouterLink, MatButtonModule, SessionForm, AthleteAdherence, AthleteLog],
+  imports: [
+    AppDatePipe,
+    RouterLink,
+    MatButtonModule,
+    SessionForm,
+    AthleteAdherence,
+    AthleteLog,
+    StatusChip,
+  ],
   templateUrl: './athlete-page.html',
   styleUrl: './athlete-page.scss',
 })

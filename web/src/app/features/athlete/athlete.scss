@@ -88,20 +88,6 @@ h2:first-child {
   }
 }
 
-.status {
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--mat-sys-corner-full);
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
-  font: var(--mat-sys-label-small);
-  white-space: nowrap;
-}
-
-.status[data-status='LOCKED'] {
-  background: var(--mat-sys-surface-variant);
-  color: var(--mat-sys-on-surface-variant);
-}
-
 .more {
   margin-top: 1.5rem;
 }

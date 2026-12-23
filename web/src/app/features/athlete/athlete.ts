@@ -6,11 +6,13 @@ import { map, switchMap } from 'rxjs';
 import { Today } from '../../core/api/today';
 import { AthleteSession, SessionApi } from './athlete-api';
 import { CurrentCoach } from './current-coach';
+import { StatusChip } from '../../shared/status-chip';
 import { VersionBadge } from './version-badge';
 import {
   dayLabel,
   describeTarget,
   exerciseName,
+  STATUS_CHIPS,
   STATUS_LABELS,
   statusOf,
   weekOf,
@@ -19,7 +21,7 @@ import {
 /** The athlete's home: today's session, then the week with each load the API computed. */
 @Component({
   selector: 'app-athlete',
-  imports: [CurrentCoach, MatButtonModule, RouterLink, VersionBadge],
+  imports: [CurrentCoach, MatButtonModule, RouterLink, StatusChip, VersionBadge],
   templateUrl: './athlete.html',
   styleUrl: './athlete.scss',
 })
@@ -28,6 +30,7 @@ export class AthleteHome {
   private readonly today = inject(Today);
 
   protected readonly statusLabels = STATUS_LABELS;
+  protected readonly statusChips = STATUS_CHIPS;
   protected readonly describeTarget = describeTarget;
   protected readonly dayLabel = dayLabel;
   protected readonly statusOf = statusOf;

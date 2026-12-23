@@ -1,14 +1,14 @@
-import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { CoachApi, Subscription } from './coach-api';
+import { AppDatePipe } from '../../shared/app-date.pipe';
 
 /** The athlete's current coach, or a way to find one, and the way to end the subscription (D30). */
 @Component({
   selector: 'app-current-coach',
-  imports: [DatePipe, RouterLink, MatButtonModule],
+  imports: [AppDatePipe, RouterLink, MatButtonModule],
   templateUrl: './current-coach.html',
   styleUrl: './current-coach.scss',
 })

@@ -162,12 +162,12 @@ describe('AthleteLog', () => {
 
     const maxes = Array.from(page.querySelectorAll('.max'));
     expect(maxes.map((item) => text(item.querySelector('.current')))).toEqual([
-      'Back Squat 145 kg · Tested, 13 Dec 2026',
-      'Bench Press 92.5 kg · Estimated from a set, 1 Dec 2026',
+      'Back Squat 145 kg · Tested, Sun 13 Dec',
+      'Bench Press 92.5 kg · Estimated from a set, Tue 1 Dec',
     ]);
     expect(texts(maxes[0], 'details li')).toEqual([
-      '13 Dec 2026 · 145 kg · Tested',
-      '16 Nov 2026 · 140 kg · Tested',
+      'Sun 13 Dec · 145 kg · Tested',
+      'Mon 16 Nov · 140 kg · Tested',
     ]);
   });
 
@@ -175,7 +175,7 @@ describe('AthleteLog', () => {
     await open([session('x2', '2026-12-21', null)], { current: [], history: [] });
 
     expect(page.textContent).toContain(
-      'No session from your plans was logged from 23 Sep 2026 to 23 Dec 2026.',
+      'No session from your plans was logged from Wed 23 Sep to Wed 23 Dec.',
     );
     expect(page.textContent).toContain('No max recorded yet.');
   });

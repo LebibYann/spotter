@@ -16,7 +16,7 @@
       @for (request of pending; track request.id) {
         <li class="row">
           <span class="name">{{ request.athleteName }}</span>
-          <span class="date">Asked on {{ request.requestedAt | date: 'd MMM y' }}</span>
+          <span class="date">Asked on {{ request.requestedAt | appDate }}</span>
           <span class="actions">
             <button
               mat-flat-button
@@ -51,7 +51,7 @@
         <li class="row">
           <a class="name" [routerLink]="subscription.athleteId">{{ subscription.athleteName }}</a>
           @if (subscription.startedAt) {
-            <span class="date">Since {{ subscription.startedAt | date: 'd MMM y' }}</span>
+            <span class="date">Since {{ subscription.startedAt | appDate }}</span>
           }
         </li>
       } @empty {
