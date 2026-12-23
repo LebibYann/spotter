@@ -6,8 +6,9 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
+import { FieldError } from '../../../core/api/problem-details';
 import { AthleteSession, LoggedSet, SessionExercise } from '../athlete-api';
-import { targetKg } from '../session-view';
+import { exerciseName, targetKg } from '../session-view';
 
 export type SetGroup = FormGroup<{
   kg: FormControl<number | null>;
@@ -129,4 +130,30 @@ export function toLoggedSets(draft: readonly ExerciseDraft[]): LoggedSet[] | nul
     }
   }
   return sets.length > 0 ? sets : null;
+}
+
+/** The words for each field of a set, as the form labels them. */
+const SET_FIELDS = { kg: 'kg', reps: 'reps', rpe: 'RPE' } as const;
+type SetField = keyof typeof SET_FIELDS;
+const isSetField = (name: string): name is SetField => Object.hasOwn(SET_FIELDS, name);
+
+/**
+ * What the API refused, as the athlete sees it: the API names a field `sets[i].rpe`, where `i` counts
+ * the sets in the order `toLoggedSets` sent them, across exercises. Any other field keeps its name.
+ */
+export function describeRefusal(
+  draft: readonly ExerciseDraft[],
+  { field, message }: FieldError,
+): string {
+  const [, index, name] = /^sets\[(\d+)\]\.(\w+)$/.exec(field) ?? [];
+  if (index !== undefined && name !== undefined && isSetField(name)) {
+    let remaining = Number(index);
+    for (const { exercise, sets } of draft) {
+      if (remaining < sets.length) {
+        return `${exerciseName(exercise)} set ${remaining + 1}: ${SET_FIELDS[name]} ${message}.`;
+      }
+      remaining -= sets.length;
+    }
+  }
+  return `${field} ${message}.`;
 }

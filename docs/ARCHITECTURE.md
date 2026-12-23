@@ -40,6 +40,8 @@ web/src/app/core/auth/   Session (the token), the interceptor that sends it, the
 web/src/app/features/    one folder per area: home, sign-in, coach, athlete, admin
 ```
 
+The interceptor sends the token to `/api/` only. On a 401 it asks `Reauthentication` to sign the same user in again, then resends the request once. `core/auth` declares that seam; `features/sign-in` provides the dialog behind it, in `app.config.ts`.
+
 Each role has a lazy route group behind `requireRole`, in `features/<role>/<role>.routes.ts`. A feature adds its pages to its role's routes file and leaves `app.routes.ts` alone.
 
 ## Boundaries

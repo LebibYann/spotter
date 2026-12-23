@@ -238,6 +238,72 @@ describe('SessionPage', () => {
     expect(input('Back Squat set 1 RPE').value).toBe('8');
   });
 
+  describe('a failed save', () => {
+    async function saveSquatAndBench(): Promise<void> {
+      await open(
+        session({
+          exercises: [
+            exercise({ sets: 1 }),
+            exercise({ exerciseId: BENCH, name: 'Bench Press', sets: 1 }),
+          ],
+        }),
+      );
+      setValue('Back Squat set 1 RPE', '8');
+      setValue('Bench Press set 1 RPE', '9');
+      await submit();
+    }
+
+    const alert = () => page.querySelector('.failure[role=alert]')!.textContent!;
+
+    it('names the set and the field the API refused (400)', async () => {
+      await saveSquatAndBench();
+
+      saved('POST').flush(
+        {
+          title: 'Bad Request',
+          detail: 'Invalid fields: sets[1].rpe.',
+          errors: [{ field: 'sets[1].rpe', message: 'must be less than or equal to 10' }],
+        },
+        { status: 400, statusText: 'Bad Request' },
+      );
+      await settle();
+
+      expect(alert()).toContain('Bench Press set 1');
+      expect(alert()).toContain('RPE must be less than or equal to 10');
+      expect(alert()).not.toContain('connection');
+    });
+
+    it('mentions the connection only when the request did not reach the API', async () => {
+      await saveSquatAndBench();
+
+      saved('POST').error(new ProgressEvent('error'));
+      await settle();
+
+      expect(alert()).toContain('Check your connection');
+      expect(alert()).toContain('kept on this device');
+    });
+
+    it('does not blame the connection when the API fails (500)', async () => {
+      await saveSquatAndBench();
+
+      saved('POST').flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+
+      expect(alert()).toContain('was not saved');
+      expect(alert()).not.toContain('connection');
+    });
+
+    it('says the athlete is signed out when nobody signed in again (401)', async () => {
+      await saveSquatAndBench();
+
+      saved('POST').flush(null, { status: 401, statusText: 'Unauthorized' });
+      await settle();
+
+      expect(alert()).toContain('signed out');
+      expect(alert()).not.toContain('connection');
+    });
+  });
+
   describe('the sets an athlete typed', () => {
     const planned = () => session({ exercises: [exercise({ sets: 2 })] });
 
