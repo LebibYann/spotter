@@ -14,7 +14,7 @@ scripts/check.sh     # what CI runs
 - A running Docker daemon, for the Testcontainers tests and the milestone journey.
 - Ports 4200, 8080, 8025 and 4443 free: the journey starts its own compose stack, then stops it.
 
-`docker compose up --build` starts PostgreSQL, Mailpit, fake-gcs-server, the API and the front end, with no cloud account. To work on one side with live reload, run the API with `cd api && ./mvnw spring-boot:test-run`, which starts its own PostgreSQL in a container, and the front end with `cd web && npm start`, which proxies `/api` and `/actuator` to port 8080.
+`docker compose up --build` starts PostgreSQL, Mailpit, fake-gcs-server, the API and the front end, with no cloud account, building both images from source. `scripts/check.sh` instead builds them from the jar and the web build it just made (`compose.prebuilt.yaml`), so CI downloads nothing twice. To work on one side with live reload, run the API with `cd api && ./mvnw spring-boot:test-run`, which starts its own PostgreSQL in a container, and the front end with `cd web && npm start`, which proxies `/api` and `/actuator` to port 8080.
 
 Use invented data in tests, screenshots, issues and agent conversations.
 

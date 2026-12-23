@@ -54,7 +54,8 @@ fi
 # never stops or wipes a stack you started yourself. It still needs ports 4200, 8080, 8025 and 4443.
 if [ -f web/playwright.config.ts ]; then
 	step "Milestone journey: compose stack and Playwright"
-	journey() { docker compose -p spotter-journey "$@"; }
+	# The images reuse the jar and the web build made above instead of downloading everything again.
+	journey() { docker compose -p spotter-journey -f compose.yaml -f compose.prebuilt.yaml "$@"; }
 	trap 'rm -f "$planted"; journey down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
 	(cd web && npx playwright install ${CI:+--with-deps} chromium)
 	journey up --build -d
