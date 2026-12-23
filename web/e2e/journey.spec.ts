@@ -56,7 +56,7 @@ async function signUp(browser: Browser, role: 'Coach' | 'Athlete', name: string)
   await page.getByLabel('Password').fill(password);
   await snap(page);
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(role === 'Coach' ? /\/coach$/ : /\/athlete$/);
+  await expect(page).toHaveURL(role === 'Coach' ? /\/coach\/athletes$/ : /\/athlete$/);
   return page;
 }
 
@@ -90,7 +90,7 @@ function plannedSession(page: Page, on: string): Locator {
 async function openAthlete(coach: Page, name: string): Promise<void> {
   await coach.goto('/coach/athletes');
   await coach.getByRole('region', { name: 'Active athletes' }).getByRole('link', { name }).click();
-  await expect(coach.getByRole('heading', { name, level: 2 })).toBeVisible();
+  await expect(coach.getByRole('heading', { name, level: 1 })).toBeVisible();
 }
 
 test('milestone 2: the coached path', async ({ browser, request }) => {
@@ -261,11 +261,14 @@ test('milestone 2: the coached path', async ({ browser, request }) => {
 test('a user stays signed in across a reload and a new tab, until they sign out (D43)', async ({
   browser,
 }) => {
-  const coach = await signUp(browser, 'Coach', `Ari Lund ${run}`);
+  const name = `Ari Lund ${run}`;
+  const coach = await signUp(browser, 'Coach', name);
+  // The menu button is named after the user, so it also shows who is signed in.
+  const menu = (page: Page) => page.getByRole('button', { name: `${name}, Coach` });
 
   await coach.reload();
-  await expect(coach).toHaveURL(/\/coach$/);
-  await expect(coach.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(coach).toHaveURL(/\/coach\/athletes$/);
+  await expect(menu(coach)).toBeVisible();
 
   const secondTab = await coach.context().newPage();
   await secondTab.goto('/coach/settings');
@@ -273,11 +276,12 @@ test('a user stays signed in across a reload and a new tab, until they sign out 
 
   // Both tabs start at once with the same refresh cookie: neither is signed out.
   await Promise.all([coach.reload(), secondTab.reload()]);
-  await expect(coach.getByRole('button', { name: 'Sign out' })).toBeVisible();
-  await expect(secondTab.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(menu(coach)).toBeVisible();
+  await expect(menu(secondTab)).toBeVisible();
 
   const signedOut = coach.waitForResponse('**/api/v1/auth/sign-out');
-  await coach.getByRole('button', { name: 'Sign out' }).click();
+  await menu(coach).click();
+  await coach.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(coach).toHaveURL(/\/sign-in$/);
   expect((await signedOut).status()).toBe(204);
   await secondTab.reload();

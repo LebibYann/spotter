@@ -145,7 +145,7 @@ describe('AthletePage', () => {
   it('shows the athlete’s plan with logged and hand-edited sessions flagged', async () => {
     await open();
 
-    expect(page.querySelector('h2')?.textContent).toBe('Marc Active');
+    expect(page.querySelector('h1')?.textContent).toBe('Marc Active');
     expect(flags('2026-12-14')).toEqual(['Logged']);
     expect(flags('2026-12-21')).toEqual(['Edited by hand', 'Edited before the latest version']);
     expect(flags('2026-12-28')).toEqual([]);
@@ -161,7 +161,7 @@ describe('AthletePage', () => {
     await open();
 
     const adherence = page.querySelector('[aria-label="Weekly adherence"]')!;
-    expect(text(adherence.querySelector('h4'))).toBe('Strength block, from Mon 14 Dec');
+    expect(text(adherence.querySelector('h3'))).toBe('Strength block, from Mon 14 Dec');
     expect(text(adherence.querySelector('.total'))).toBe('Sessions done: 1 of 1');
   });
 
@@ -316,6 +316,6 @@ describe('AthletePage', () => {
     expect(page.querySelector('[role=alert]')?.textContent).toContain(
       'not one of your active athletes',
     );
-    expect(page.querySelector('h2')).toBeNull();
+    expect(page.querySelector('h1')).toBeNull();
   });
 });

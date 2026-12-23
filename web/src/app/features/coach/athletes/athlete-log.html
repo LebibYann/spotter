@@ -1,5 +1,5 @@
 <section aria-label="Logged sessions">
-  <h3>Logged sessions</h3>
+  <h2>Logged sessions</h2>
   <div class="period">
     <span>{{ period().from | appDate }} to {{ period().to | appDate }}</span>
     <button mat-button type="button" (click)="back.set(back() + 1)">Earlier</button>
@@ -16,7 +16,7 @@
     <ul class="list">
       @for (item of logged(); track item.session.id) {
         <li class="card log" [attr.aria-label]="'Log of ' + item.session.on">
-          <h4>{{ item.session.on | appDate }}</h4>
+          <h3>{{ item.session.on | appDate }}</h3>
           <p class="when">
             Week {{ item.session.week }}, session {{ item.session.session }} · logged
             {{ item.log.loggedAt | appDate: 'moment' }}
@@ -56,7 +56,7 @@
 </section>
 
 <section aria-label="Maxes">
-  <h3>Maxes</h3>
+  <h2>Maxes</h2>
   @if (maxes.error()) {
     <p class="failure" role="alert">The maxes did not load. Reload the page to try again.</p>
   } @else if (maxes.hasValue()) {

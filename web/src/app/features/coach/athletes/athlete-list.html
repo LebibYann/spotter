@@ -1,4 +1,4 @@
-<h2>Athletes</h2>
+<h1>Athletes</h1>
 
 @if (roster.error()) {
   <p class="failure" role="alert">The athletes did not load. Reload the page to try again.</p>
@@ -11,7 +11,7 @@
   }
 
   <section aria-label="Pending requests">
-    <h3>Pending requests</h3>
+    <h2>Pending requests</h2>
     <ul class="list">
       @for (request of pending; track request.id) {
         <li class="row">
@@ -45,7 +45,7 @@
   </section>
 
   <section aria-label="Active athletes">
-    <h3>Active athletes</h3>
+    <h2>Active athletes</h2>
     <ul class="list">
       @for (subscription of active; track subscription.id) {
         <li class="row">
@@ -61,7 +61,7 @@
   </section>
 
   <section aria-label="Assign a program">
-    <h3>Assign a program</h3>
+    <h2>Assign a program</h2>
     @if (active.length === 0) {
       <p class="empty">Assign a program once you coach an athlete.</p>
     } @else {

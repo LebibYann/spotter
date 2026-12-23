@@ -1,14 +1,21 @@
-mat-toolbar a {
-  color: inherit;
+// Off screen until it takes focus, then the first thing on the page. The global link rule has more
+// specificity than a class alone, hence the doubled selector.
+.skip-link.skip-link {
+  position: absolute;
+  top: var(--s2);
+  left: var(--s2);
+  z-index: 100;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: 0 var(--s4);
+  border-radius: var(--r-s);
+  background: var(--ink);
+  color: #ffffff;
+  font: 600 1rem/2.75rem var(--body);
   text-decoration: none;
-}
+  transform: translateY(-200%);
 
-main {
-  max-width: 64rem;
-  margin: 2rem auto;
-  padding: 0 1rem;
-}
-
-.spacer {
-  flex: 1 1 auto;
+  &:focus {
+    transform: none;
+  }
 }

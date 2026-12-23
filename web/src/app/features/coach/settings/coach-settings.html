@@ -1,4 +1,4 @@
-<h2>Settings</h2>
+<h1>Settings</h1>
 
 @switch (loading()) {
   @case ('loading') {
@@ -9,7 +9,7 @@
   }
   @case ('ready') {
     <form aria-label="Profile" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
-      <h3>Profile</h3>
+      <h2>Profile</h2>
       <p class="hint">Athletes see this in the coach directory.</p>
       <mat-form-field>
         <mat-label>Bio</mat-label>
@@ -38,7 +38,7 @@
     </form>
 
     <form aria-label="Requests" [formGroup]="settingsForm" (ngSubmit)="saveSettings()">
-      <h3>Requests</h3>
+      <h2>Requests</h2>
       <mat-form-field>
         <mat-label>Maximum number of athletes</mat-label>
         <input matInput type="number" formControlName="maxAthletes" />

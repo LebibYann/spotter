@@ -66,7 +66,7 @@ describe('CoachProfilePage', () => {
   it('shows the profile with a Subscribe button', async () => {
     await open(NORA, null);
 
-    expect(page.querySelector('h2')?.textContent).toBe('Nora Strong');
+    expect(page.querySelector('h1')?.textContent).toBe('Nora Strong');
     expect(page.textContent).toContain('Powerlifting, Weightlifting');
     expect(page.textContent).toContain('Powerlifting for 12 years.');
     expect(button('Subscribe').disabled).toBe(false);

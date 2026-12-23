@@ -1,0 +1,241 @@
+// A phone is the default. From 48rem up, the navigation moves from a bar at the bottom of the screen
+// to the top bar (everyone) or to a rail on the left (the coach).
+:host {
+  display: block;
+  min-height: 100dvh;
+  --bar-height: 3.5rem;
+}
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  box-sizing: border-box;
+  min-height: var(--bar-height);
+  padding: 0 var(--s4);
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--ink);
+  font: 700 1.5rem/1 var(--display);
+  text-decoration: none;
+
+  &:focus-visible {
+    outline-color: var(--bar-focus, var(--brand));
+  }
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+nav {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+ul {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  min-height: var(--bar-height);
+  padding: var(--s2) var(--s1);
+  color: var(--iron);
+  font: 500 0.8125rem/1.1 var(--body);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--brand-tint);
+  }
+
+  &.current {
+    color: var(--brand);
+    font-weight: 600;
+    box-shadow: inset 0 3px 0 var(--brand);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--brand);
+    outline-offset: -3px;
+    border-radius: 0;
+  }
+}
+
+.badge {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 4px);
+  box-sizing: border-box;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 5px;
+  border-radius: 0.625rem;
+  background: var(--brand);
+  color: #ffffff;
+  font: 600 0.8125rem/1.25rem var(--display);
+  text-align: center;
+}
+
+main {
+  display: block;
+  box-sizing: border-box;
+  max-width: 64rem;
+  margin: var(--s5) auto;
+  padding: 0 var(--s4);
+
+  // The skip link moves focus here. It is a destination, not a control: no ring.
+  &:focus {
+    outline: none;
+  }
+}
+
+// Leave room for the bottom bar.
+:host(.has-nav) main {
+  margin-bottom: calc(var(--bar-height) + env(safe-area-inset-bottom) + var(--s5));
+}
+
+@media (min-width: 48rem) {
+  header {
+    gap: var(--s5);
+    padding: 0 var(--s5);
+  }
+
+  nav {
+    position: static;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  li {
+    flex: none;
+  }
+
+  svg {
+    display: none;
+  }
+
+  .item {
+    flex-direction: row;
+    min-height: 2.75rem;
+    padding: 0 var(--s4);
+    color: var(--ink);
+    font-size: 0.9375rem;
+
+    &.current {
+      box-shadow: inset 0 -3px 0 var(--brand);
+      color: var(--ink);
+    }
+
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+  }
+
+  .badge {
+    position: static;
+    margin-left: var(--s2);
+  }
+
+  main {
+    margin: var(--s6) auto;
+    padding: 0 var(--s5);
+  }
+
+  :host(.has-nav) main {
+    margin-bottom: var(--s6);
+  }
+
+  // The coach's rail: ink, full height, the user menu at its foot.
+  :host(.rail) {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    align-items: start;
+
+    header {
+      --bar-fg: #ffffff;
+      --bar-muted: #b4bbc5;
+      --bar-hover: #272b33;
+      --bar-focus: #ffffff;
+      --bar-avatar: #ffffff;
+      --bar-avatar-fg: var(--ink);
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--s5);
+      height: 100dvh;
+      padding: var(--s5) var(--s3);
+      border: 0;
+      background: var(--ink);
+    }
+
+    .brand {
+      padding: 0 var(--s3);
+      color: #ffffff;
+    }
+
+    ul {
+      flex-direction: column;
+      gap: var(--s1);
+    }
+
+    .item {
+      justify-content: flex-start;
+      border-radius: var(--r-s);
+      color: #d5d9df;
+
+      &:hover {
+        background: #272b33;
+      }
+
+      &.current {
+        background: #2b3039;
+        box-shadow: inset 3px 0 0 #ffffff;
+        color: #ffffff;
+        font-weight: 600;
+      }
+
+      &:focus-visible {
+        outline-color: #ffffff;
+      }
+    }
+
+    .badge {
+      margin-left: auto;
+    }
+
+    .account {
+      display: block;
+      margin: auto 0 0;
+    }
+  }
+}

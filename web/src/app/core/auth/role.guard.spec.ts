@@ -19,7 +19,8 @@ describe('role routes', () => {
   it('lets a coach into the coach pages', async () => {
     TestBed.inject(Session).start(fakeToken('COACH'));
 
-    expect(await visit('/coach')).toBe('/coach');
+    // The coach's home is the athletes page (#70).
+    expect(await visit('/coach')).toBe('/coach/athletes');
   });
 
   it('sends a signed-out visitor to sign in', async () => {

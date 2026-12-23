@@ -1,0 +1,104 @@
+:host {
+  display: block;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 var(--s1);
+  border: 0;
+  border-radius: var(--r-m);
+  background: transparent;
+  color: var(--bar-fg, var(--ink));
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bar-hover, var(--brand-tint));
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--bar-focus, var(--brand));
+    outline-offset: 2px;
+  }
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--bar-avatar, var(--ink));
+  color: var(--bar-avatar-fg, #ffffff);
+  font: 600 1rem/1 var(--display);
+  letter-spacing: 0.02em;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+
+  .name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .role {
+    color: var(--bar-muted, var(--iron));
+    font: var(--mat-sys-body-small);
+  }
+}
+
+// On a phone only the avatar shows; the button keeps its accessible name.
+@media (max-width: 47.99rem) {
+  :host {
+    width: 2.75rem;
+  }
+
+  .trigger {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .who {
+    display: none;
+  }
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s1);
+  min-width: 12rem;
+  padding: var(--s3) var(--s4);
+  border-bottom: 1px solid var(--rule);
+
+  .name {
+    font: 600 1.125rem/1.2 var(--display);
+  }
+
+  .role {
+    color: var(--iron);
+    font: var(--mat-sys-body-small);
+  }
+
+  .demo {
+    padding: 0.125rem var(--s2);
+    border-radius: var(--mat-sys-corner-full);
+    background: var(--brand-tint);
+    color: var(--brand);
+    font: var(--mat-sys-label-medium);
+  }
+}

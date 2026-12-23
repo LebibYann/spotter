@@ -4,14 +4,14 @@
   <p class="failure" role="alert">This version did not load. Reload the page to try again.</p>
 } @else if (version.hasValue()) {
   @let shown = version.value();
-  <h2>Version {{ shown.number }}</h2>
+  <h1>Version {{ shown.number }}</h1>
   <p class="meta">Published {{ shown.publishedAt | appDate: 'moment' }}. Read-only.</p>
 
   @for (week of shown.weeks; track $index; let w = $index) {
     <section class="week" [attr.aria-label]="'Week ' + (w + 1)">
-      <h3>Week {{ w + 1 }}</h3>
+      <h2>Week {{ w + 1 }}</h2>
       @for (session of week.sessions; track $index; let s = $index) {
-        <h4>Session {{ s + 1 }}</h4>
+        <h3>Session {{ s + 1 }}</h3>
         <ol class="exercises">
           @for (planned of session.exercises; track $index) {
             <li>

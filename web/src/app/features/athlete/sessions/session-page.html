@@ -8,7 +8,7 @@
     <p class="empty">This session was not found.</p>
   } @else {
     <header class="head">
-      <h2>Week {{ current.week }}, session {{ current.session }}</h2>
+      <h1>Week {{ current.week }}, session {{ current.session }}</h1>
       <p class="when">{{ dayLabel(current.on) }}</p>
       @if (current.movedToVersion; as version) {
         <app-version-badge [version]="version" />
@@ -33,7 +33,7 @@
       </p>
       @for (exercise of current.exercises; track $index) {
         <section class="exercise" [attr.aria-label]="exerciseName(exercise)">
-          <h3>{{ exerciseName(exercise) }}</h3>
+          <h2>{{ exerciseName(exercise) }}</h2>
           <ol class="done">
             @for (set of log.sets; track $index) {
               @if (set.exerciseId === exercise.exerciseId) {
@@ -54,7 +54,7 @@
       <form novalidate (submit)="save($event)" (input)="keep()">
         @for (block of draft(); track $index) {
           <section class="exercise" [attr.aria-label]="exerciseName(block.exercise)">
-            <h3>{{ exerciseName(block.exercise) }}</h3>
+            <h2>{{ exerciseName(block.exercise) }}</h2>
             <p class="target" [class.no-max]="block.exercise.target.kind === 'NO_MAX'">
               Plan: {{ block.exercise.sets }} × {{ block.exercise.reps }} ·
               {{ describeTarget(block.exercise) }}

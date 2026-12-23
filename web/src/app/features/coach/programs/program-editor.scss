@@ -10,7 +10,7 @@
   justify-content: space-between;
   gap: 0.5rem 1rem;
 
-  h2 {
+  h1 {
     margin: 0;
     font: var(--mat-sys-headline-medium);
   }
@@ -31,8 +31,8 @@
 .session-head {
   justify-content: space-between;
 
-  h3,
-  h4 {
+  h2,
+  h3 {
     margin: 0;
   }
 }

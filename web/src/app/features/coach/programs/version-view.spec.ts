@@ -63,7 +63,7 @@ describe('VersionView', () => {
     await vi.advanceTimersByTimeAsync(0);
     fixture.detectChanges();
 
-    expect(page.querySelector('h2')?.textContent).toBe('Version 2');
+    expect(page.querySelector('h1')?.textContent).toBe('Version 2');
     expect(
       Array.from(page.querySelectorAll('li')).map((li) =>
         li.textContent?.replace(/\s+/g, ' ').trim(),

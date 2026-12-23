@@ -150,6 +150,15 @@ html {
   );
 }
 
+// Every button is a 44 px target; Material's own is 40.
+html {
+  --mat-button-filled-container-height: 2.75rem;
+  --mat-button-outlined-container-height: 2.75rem;
+  --mat-button-text-container-height: 2.75rem;
+  --mat-button-tonal-container-height: 2.75rem;
+  --mat-button-protected-container-height: 2.75rem;
+}
+
 html {
   @include type-token(body-medium, 400, 0.9375rem, 1.375rem, var(--body));
   @include type-token(body-small, 400, 0.8125rem, 1.125rem, var(--body));
@@ -260,4 +269,17 @@ mat-form-field.mat-mdc-form-field .mat-mdc-floating-label.mdc-floating-label {
     transition: none !important;
     animation: none !important;
   }
+}
+
+// Text for screen readers only: a count's meaning, a label an icon already shows.
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
