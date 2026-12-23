@@ -5,7 +5,7 @@
 } @else if (version.hasValue()) {
   @let shown = version.value();
   <h2>Version {{ shown.number }}</h2>
-  <p class="meta">Published {{ shown.publishedAt | date: 'medium' }}. Read-only.</p>
+  <p class="meta">Published {{ shown.publishedAt | appDate: 'moment' }}. Read-only.</p>
 
   @for (week of shown.weeks; track $index; let w = $index) {
     <section class="week" [attr.aria-label]="'Week ' + (w + 1)">

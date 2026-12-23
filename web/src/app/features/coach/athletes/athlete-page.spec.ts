@@ -71,6 +71,7 @@ describe('AthletePage', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 16, 12));
     TestBed.configureTestingModule({
       imports: [AthletePage],
       providers: [
@@ -138,7 +139,7 @@ describe('AthletePage', () => {
     )!;
   const text = (el: Element | null) => el?.textContent?.replace(/\s+/g, ' ').trim();
   const flags = (on: string) =>
-    Array.from(card(on).querySelectorAll('.flag')).map((flag) => text(flag));
+    Array.from(card(on).querySelectorAll('.flag, app-status-chip')).map((flag) => text(flag));
   const card = (on: string) => page.querySelector(`li[aria-label="Session of ${on}"]`)!;
 
   it('shows the athlete’s plan with logged and hand-edited sessions flagged', async () => {
@@ -160,7 +161,7 @@ describe('AthletePage', () => {
     await open();
 
     const adherence = page.querySelector('[aria-label="Weekly adherence"]')!;
-    expect(text(adherence.querySelector('h4'))).toBe('Strength block, from 14 Dec 2026');
+    expect(text(adherence.querySelector('h4'))).toBe('Strength block, from Mon 14 Dec');
     expect(text(adherence.querySelector('.total'))).toBe('Sessions done: 1 of 1');
   });
 

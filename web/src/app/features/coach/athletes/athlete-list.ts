@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -13,6 +12,7 @@ import { fieldErrors, problemDetail } from '../../../core/api/problem-details';
 import { ProgramApi } from '../programs/program-api';
 import { AthletePlanApi } from './athlete-plan-api';
 import { SubscriptionApi } from './subscription-api';
+import { AppDatePipe } from '../../../shared/app-date.pipe';
 
 /**
  * The coach's pending requests and active athletes, with accept and decline, and a way to assign a
@@ -21,7 +21,7 @@ import { SubscriptionApi } from './subscription-api';
 @Component({
   selector: 'app-athlete-list',
   imports: [
-    DatePipe,
+    AppDatePipe,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,

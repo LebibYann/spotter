@@ -24,6 +24,7 @@ describe('AthleteAdherence', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 16, 12));
     TestBed.configureTestingModule({
       imports: [AthleteAdherence],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -70,7 +71,7 @@ describe('AthleteAdherence', () => {
 
     expect(cycles()).toEqual([
       {
-        name: 'Strength block, from 2 Nov 2026',
+        name: 'Strength block, from Mon 2 Nov',
         total: 'Sessions done: 4 of 7',
         weeks: ['Week 1: 3 of 3 done', 'Week 3: 1 of 4 done'],
       },

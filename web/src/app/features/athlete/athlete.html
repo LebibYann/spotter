@@ -18,9 +18,10 @@
         @if (session.movedToVersion; as version) {
           <app-version-badge [version]="version" />
         }
-        <span class="status" [attr.data-status]="statusOf(session)">{{
-          statusLabels[statusOf(session)]
-        }}</span>
+        <app-status-chip
+          [status]="statusChips[statusOf(session)]"
+          [label]="statusLabels[statusOf(session)]"
+        />
       </header>
       <ul class="exercises">
         @for (exercise of session.exercises; track $index) {
@@ -66,9 +67,10 @@
                 <app-version-badge [version]="version" />
               }
             </span>
-            <span class="status" [attr.data-status]="statusOf(session)">{{
-              statusLabels[statusOf(session)]
-            }}</span>
+            <app-status-chip
+              [status]="statusChips[statusOf(session)]"
+              [label]="statusLabels[statusOf(session)]"
+            />
           </a>
         </li>
       }

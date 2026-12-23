@@ -1,7 +1,7 @@
 <section aria-label="Logged sessions">
   <h3>Logged sessions</h3>
   <div class="period">
-    <span>{{ period().from | date: 'd MMM y' }} to {{ period().to | date: 'd MMM y' }}</span>
+    <span>{{ period().from | appDate }} to {{ period().to | appDate }}</span>
     <button mat-button type="button" (click)="back.set(back() + 1)">Earlier</button>
     <button mat-button type="button" [disabled]="back() === 0" (click)="back.set(back() - 1)">
       Later
@@ -16,12 +16,12 @@
     <ul class="list">
       @for (item of logged(); track item.session.id) {
         <li class="card log" [attr.aria-label]="'Log of ' + item.session.on">
-          <h4>{{ item.session.on | date: 'EEE d MMM y' }}</h4>
+          <h4>{{ item.session.on | appDate }}</h4>
           <p class="when">
             Week {{ item.session.week }}, session {{ item.session.session }} · logged
-            {{ item.log.loggedAt | date: 'd MMM, HH:mm' }}
+            {{ item.log.loggedAt | appDate: 'moment' }}
             @if (item.log.correctedAt) {
-              · corrected {{ item.log.correctedAt | date: 'd MMM, HH:mm' }}
+              · corrected {{ item.log.correctedAt | appDate: 'moment' }}
             }
           </p>
           @for (exercise of item.exercises; track exercise.exerciseId) {
@@ -45,8 +45,8 @@
         </li>
       } @empty {
         <li class="empty">
-          No session from your plans was logged from {{ period().from | date: 'd MMM y' }} to
-          {{ period().to | date: 'd MMM y' }}.
+          No session from your plans was logged from {{ period().from | appDate }} to
+          {{ period().to | appDate }}.
         </li>
       }
     </ul>
@@ -66,14 +66,14 @@
           <p class="current">
             <span class="name">{{ item.name }}</span>
             {{ item.max.kg }} kg · {{ sourceLabels[item.max.source] }},
-            {{ item.max.on | date: 'd MMM y' }}
+            {{ item.max.on | appDate }}
           </p>
           <details>
             <summary>History</summary>
             <ol>
               @for (entry of item.history; track $index) {
                 <li>
-                  {{ entry.on | date: 'd MMM y' }} · {{ entry.kg }} kg ·
+                  {{ entry.on | appDate }} · {{ entry.kg }} kg ·
                   {{ sourceLabels[entry.source] }}
                 </li>
               }
