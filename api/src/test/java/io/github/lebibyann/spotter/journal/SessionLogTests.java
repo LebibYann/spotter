@@ -254,6 +254,35 @@ class SessionLogTests {
 	}
 
 	@Test
+	void correctingATypoBringsBackTheMaxFromBeforeIt() {
+		var athlete = coachedAthleteWithAProgram();
+		recordMax(athlete, squat(), "130");
+		var planned = todaysSession(athlete);
+		log(athlete, planned, sets(squat(), "1200", 5, "9"));
+
+		correct(athlete, planned, sets(squat(), "100", 5, "9"));
+
+		// 100 × (1 + 5 / 30) ≈ 116.67 kg stays below the tested 130 kg: only the test is left (R4).
+		assertThat(currentMax(athlete, squat())).isEqualByComparingTo("130");
+		assertThat(get(athlete.client(), "/api/v1/athlete/maxes/" + squat()).getBody())
+			.extracting(entry -> entry.get("source").asString())
+			.containsExactly("TESTED");
+	}
+
+	@Test
+	void aCorrectionThatLowersAnHonestSetLowersItsEstimate() {
+		var athlete = coachedAthleteWithAProgram();
+		recordMax(athlete, squat(), "130");
+		var planned = todaysSession(athlete);
+		log(athlete, planned, sets(squat(), "120", 5, "9"));
+
+		correct(athlete, planned, sets(squat(), "117", 5, "9"));
+
+		// 117 × (1 + 5 / 30) = 136.5 kg, replacing the 140 kg of the first version (R4).
+		assertThat(currentMax(athlete, squat())).isEqualByComparingTo("136.5");
+	}
+
+	@Test
 	void aCorrectionAfter72HoursAnswers409() {
 		var athlete = coachedAthleteWithAProgram();
 		var planned = todaysSession(athlete);
@@ -427,6 +456,17 @@ class SessionLogTests {
 		assertThat(post(athlete.client(), "/api/v1/athlete/maxes",
 			Map.of("exerciseId", exerciseId, "kg", kg, "testedOn", TODAY.minusDays(7).toString())).getStatusCode())
 			.isEqualTo(HttpStatus.CREATED);
+	}
+
+	private static BigDecimal currentMax(AthleteFixture athlete, UUID exerciseId) {
+		var response = get(athlete.client(), "/api/v1/athlete/maxes");
+		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+		for (var max : response.getBody()) {
+			if (max.get("exerciseId").asString().equals(exerciseId.toString())) {
+				return decimal(max.get("kg"));
+			}
+		}
+		throw new AssertionError("No current max for " + exerciseId);
 	}
 
 	private UUID squat() {
