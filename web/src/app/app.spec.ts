@@ -40,4 +40,20 @@ describe('App toolbar', () => {
     expect(TestBed.inject(Router).url).toBe('/sign-in');
     expect(labels()).toEqual(['spotter', 'Sign in', 'Sign up']);
   });
+
+  it('forgets the unsaved sets of the athlete who signs out, and only theirs', async () => {
+    const athlete = 'a1000000-0000-4000-8000-000000000001';
+    const other = 'a1000000-0000-4000-8000-000000000002';
+    localStorage.setItem(`spotter.draft.${athlete}.s1.1`, '[]');
+    localStorage.setItem(`spotter.draft.${other}.s1.1`, '[]');
+    TestBed.inject(Session).start(fakeToken('ATHLETE', 900, athlete));
+    fixture.detectChanges();
+
+    toolbar.querySelector('button')!.click();
+    await fixture.whenStable();
+
+    expect(localStorage.getItem(`spotter.draft.${athlete}.s1.1`)).toBeNull();
+    expect(localStorage.getItem(`spotter.draft.${other}.s1.1`)).not.toBeNull();
+    localStorage.clear();
+  });
 });

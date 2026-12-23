@@ -15,7 +15,9 @@ import {
   statusOf,
 } from '../session-view';
 import { VersionBadge } from '../version-badge';
-import { ExerciseDraft, LIMITS, toLoggedSets, draftOf, touchAll } from './log-form';
+import { Session } from '../../../core/auth/session';
+import { DraftKey, DraftStore } from './draft-store';
+import { ExerciseDraft, LIMITS, toLoggedSets, draftOf, restore, touchAll } from './log-form';
 
 /**
  * One session: log it, correct the log while the 72 h window is open (R6), or read it once locked.
@@ -30,6 +32,8 @@ import { ExerciseDraft, LIMITS, toLoggedSets, draftOf, touchAll } from './log-fo
 export class SessionPage {
   private readonly api = inject(SessionApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly drafts = inject(DraftStore);
+  private readonly athlete = inject(Session).user;
 
   protected readonly limits = LIMITS;
   protected readonly describeTarget = describeTarget;
@@ -58,11 +62,38 @@ export class SessionPage {
     const session = this.session();
     return session ? statusOf(session) : null;
   });
-  /** The sets being edited. They are rebuilt from the session each time it loads. */
+  /** What names this athlete's unsaved sets for this session, at the version being shown. */
+  private readonly draftKey = computed<DraftKey | null>(() => {
+    const athlete = this.athlete();
+    const session = this.session();
+    return athlete && session
+      ? { athleteId: athlete.id, sessionId: session.id, version: session.version }
+      : null;
+  });
+  /**
+   * The sets being edited: built from the session each time it loads, then given back what the athlete
+   * typed on this device for this version. Typing keeps them (see `keep`), so a rebuild loses nothing.
+   */
   protected readonly draft = computed<ExerciseDraft[]>(() => {
     const session = this.session();
-    return session && this.status() !== 'LOCKED' ? draftOf(session) : [];
+    if (!session || this.status() === 'LOCKED') return [];
+    const draft = draftOf(session);
+    const key = this.draftKey();
+    const stored = key ? this.drafts.read(key) : null;
+    if (stored) restore(draft, stored);
+    return draft;
   });
+  /** The version of sets typed earlier that this session no longer is, which are not restored. */
+  protected readonly otherVersion = computed(() => {
+    const key = this.draftKey();
+    return key && this.status() !== 'LOCKED' ? this.drafts.otherVersion(key) : null;
+  });
+
+  /** Keeps what is typed on this device, on every change, until it is saved. */
+  protected keep(): boolean {
+    const key = this.draftKey();
+    return key !== null && this.status() !== 'LOCKED' && this.drafts.write(key, this.draft());
+  }
 
   protected save(event: Event): void {
     // The sets are several form groups, not one, so no form directive stops the browser's own submit.
@@ -97,10 +128,13 @@ export class SessionPage {
       return;
     }
     this.saving.set(false);
-    this.failure.set('Your log was not saved. Check your connection and try again.');
+    const kept = this.keep() ? ' Your sets are kept on this device.' : '';
+    this.failure.set(`Your log was not saved.${kept} Check your connection and try again.`);
   }
 
   private afterSave(notice: string): void {
+    const key = this.draftKey();
+    if (key) this.drafts.clearSession(key);
     this.notice.set(notice);
     this.saving.set(false);
     this.loaded.reload();

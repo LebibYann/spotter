@@ -7,6 +7,8 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Session } from '../../../core/auth/session';
+import { fakeToken } from '../../../core/auth/test-tokens';
 import { AthleteSession, SessionLog } from '../athlete-api';
 import { BENCH, exercise, session, SQUAT } from '../test-data';
 import { SessionPage } from './session-page';
@@ -14,6 +16,7 @@ import { SessionPage } from './session-page';
 const SESSION_URL = '/api/v1/athlete/sessions';
 const ID = session().id;
 const NOW = new Date(2026, 11, 15, 10, 0, 0);
+const ATHLETE = 'a1000000-0000-4000-8000-000000000001';
 
 function logOf(overrides: Partial<SessionLog> = {}): SessionLog {
   return {
@@ -32,9 +35,7 @@ describe('SessionPage', () => {
   let harness: RouterTestingHarness;
   let page: HTMLElement;
 
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(NOW);
+  function configure(): void {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -43,10 +44,27 @@ describe('SessionPage', () => {
       ],
     });
     http = TestBed.inject(HttpTestingController);
+  }
+
+  /** A reload keeps what the browser stores (the token and the draft) and nothing else. */
+  function reload(): void {
+    http.verify();
+    TestBed.resetTestingModule();
+    configure();
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    localStorage.clear();
+    configure();
+    TestBed.inject(Session).start(fakeToken('ATHLETE', 900, ATHLETE));
   });
 
   afterEach(() => {
     http.verify();
+    TestBed.inject(Session).end();
+    localStorage.clear();
     vi.useRealTimers();
   });
 
@@ -82,7 +100,7 @@ describe('SessionPage', () => {
   const setValue = (label: string, value: string) => {
     const field = input(label);
     field.value = value;
-    field.dispatchEvent(new Event('input'));
+    field.dispatchEvent(new Event('input', { bubbles: true }));
   };
   const submit = async () => {
     page.querySelector('form')!.dispatchEvent(new Event('submit'));
@@ -218,6 +236,87 @@ describe('SessionPage', () => {
 
     expect(page.querySelector('[role=alert]')!.textContent).toContain('was not saved');
     expect(input('Back Squat set 1 RPE').value).toBe('8');
+  });
+
+  describe('the sets an athlete typed', () => {
+    const planned = () => session({ exercises: [exercise({ sets: 2 })] });
+
+    async function typeThenReload(): Promise<void> {
+      await open(planned());
+      setValue('Back Squat set 1 kg', '82.5');
+      setValue('Back Squat set 1 RPE', '8');
+      setValue('Back Squat set 2 RPE', '9');
+      reload();
+      await open(planned());
+    }
+
+    it('are restored after a reload', async () => {
+      await typeThenReload();
+
+      expect(input('Back Squat set 1 kg').value).toBe('82.5');
+      expect(input('Back Squat set 1 RPE').value).toBe('8');
+      expect(input('Back Squat set 2 RPE').value).toBe('9');
+      expect(input('Back Squat set 2 kg').value).toBe('80');
+    });
+
+    it('are cleared once saved, so a reload shows the plan again', async () => {
+      await open(planned());
+      setValue('Back Squat set 1 RPE', '8');
+      setValue('Back Squat set 2 RPE', '9');
+      await submit();
+      saved('POST').flush(logOf(), { status: 201, statusText: 'Created' });
+      await settle();
+      answerSession(session({ exercises: [exercise({ sets: 2 })], log: null }));
+      await settle();
+
+      reload();
+      await open(planned());
+
+      expect(input('Back Squat set 1 RPE').value).toBe('');
+    });
+
+    it('stay on the device and the page says so when the save fails', async () => {
+      await open(planned());
+      setValue('Back Squat set 1 RPE', '8');
+      setValue('Back Squat set 2 RPE', '9');
+      await submit();
+      saved('POST').flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+
+      expect(page.querySelector('[role=alert]')!.textContent).toContain('kept on this device');
+
+      reload();
+      await open(planned());
+      expect(input('Back Squat set 1 RPE').value).toBe('8');
+    });
+
+    it('are not restored onto a session that moved to another version, and the page says so', async () => {
+      await open(planned());
+      setValue('Back Squat set 1 RPE', '8');
+      reload();
+      await open(session({ version: 2, movedToVersion: 2, exercises: [exercise({ sets: 2 })] }));
+
+      expect(input('Back Squat set 1 RPE').value).toBe('');
+      expect(page.textContent).toContain('Sets you typed for version 1 of this session were not restored');
+    });
+
+    it('are not shown to another athlete', async () => {
+      await open(planned());
+      setValue('Back Squat set 1 RPE', '8');
+      reload();
+      TestBed.inject(Session).start(fakeToken('ATHLETE', 900, 'a1000000-0000-4000-8000-000000000002'));
+      await open(planned());
+
+      expect(input('Back Squat set 1 RPE').value).toBe('');
+      expect(page.textContent).not.toContain('were not restored');
+    });
+
+    it('ignore a draft that is not a draft', async () => {
+      localStorage.setItem(`spotter.draft.${ATHLETE}.${ID}.1`, '{"not":"a draft"}');
+      await open(planned());
+
+      expect(input('Back Squat set 1 RPE').value).toBe('');
+    });
   });
 
   it('shows the existing log when the API says the session is already logged', async () => {

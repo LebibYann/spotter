@@ -19,6 +19,13 @@
       <p class="notice" role="status">{{ message }}</p>
     }
 
+    @if (otherVersion(); as earlier) {
+      <p class="notice" role="status">
+        Sets you typed for version {{ earlier }} of this session were not restored: it is now at
+        version {{ current.version }}.
+      </p>
+    }
+
     @if (status() === 'LOCKED' && current.log; as log) {
       <p class="locked" role="status">
         <strong>Locked.</strong> Logged {{ instantLabel(log.loggedAt) }}. The correction window
@@ -44,7 +51,7 @@
         </p>
       }
 
-      <form novalidate (submit)="save($event)">
+      <form novalidate (submit)="save($event)" (input)="keep()">
         @for (block of draft(); track $index) {
           <section class="exercise" [attr.aria-label]="exerciseName(block.exercise)">
             <h3>{{ exerciseName(block.exercise) }}</h3>
