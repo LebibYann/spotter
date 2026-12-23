@@ -1,0 +1,1 @@
+Screenshots for pull request #70 (navigation and a page shell for each role). Real captures of the web app's dev server in Chromium against a mocked API with invented data, date 23 Dec 2026. Delete this branch after the pull request merges.
