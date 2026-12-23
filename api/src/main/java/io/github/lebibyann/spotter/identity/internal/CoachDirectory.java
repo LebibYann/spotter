@@ -44,6 +44,11 @@ class CoachDirectory implements Coaches {
 		where a.role = 'COACH'
 		""";
 
+	/** A viewer without an account row is a real user: only a flagged account is in the demo world. */
+	private static final String SAME_WORLD = """
+		and a.demo = coalesce((select v.demo from account v where v.id = :viewer), false)
+		""";
+
 	private final JdbcClient jdbc;
 
 	CoachDirectory(JdbcClient jdbc) {
@@ -102,18 +107,27 @@ class CoachDirectory implements Coaches {
 		return settingsOf(caller.id());
 	}
 
-	/** Any signed-in user reads the directory; an id that names no coach answers 404 like a missing one. */
-	CoachProfile profile(UUID coachId) {
-		return find(coachId).orElseThrow(ResourceNotFound::new);
+	/**
+	 * Any signed-in user reads the directory; an id that names no coach, or a coach from the other world
+	 * (demo or real, D41), answers 404 like a missing one (R1).
+	 */
+	CoachProfile profile(CurrentUser viewer, UUID coachId) {
+		return jdbc.sql(SELECT + COACH_PROFILES + SAME_WORLD + "and a.id = :id")
+			.param("id", coachId).param("viewer", viewer.id())
+			.query(CoachDirectory::profile).optional().orElseThrow(ResourceNotFound::new);
 	}
 
 	/**
+	 * Lists the coaches of the viewer's own world only (D41): a demo viewer sees demo coaches, anyone else real
+	 * ones, because a demo account and a real one never subscribe to each other.
+	 *
 	 * @param query matches part of a name or of a sport, without letter case; blank matches all
 	 * @param sport matches one whole sport, without letter case; blank matches all
 	 */
-	Paged<CoachProfile> search(String query, String sport, int page, int size) {
-		var conditions = new StringBuilder();
+	Paged<CoachProfile> search(CurrentUser viewer, String query, String sport, int page, int size) {
+		var conditions = new StringBuilder(SAME_WORLD);
 		var values = new HashMap<String, Object>();
+		values.put("viewer", viewer.id());
 		if (!query.isBlank()) {
 			conditions.append("""
 				and (lower(a.name) like lower(:pattern) escape '!'
