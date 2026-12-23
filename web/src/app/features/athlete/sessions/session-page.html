@@ -72,7 +72,7 @@
             @for (set of block.sets; track set; let n = $index) {
               <div class="set" [formGroup]="set">
                 <span class="n">Set {{ n + 1 }}</span>
-                <label>
+                <label class="outlined-field large">
                   <span class="field">kg</span>
                   <input
                     type="number"
@@ -82,7 +82,7 @@
                     [attr.aria-label]="exerciseName(block.exercise) + ' set ' + (n + 1) + ' kg'"
                   />
                 </label>
-                <label>
+                <label class="outlined-field large">
                   <span class="field">reps</span>
                   <input
                     type="number"
@@ -92,7 +92,7 @@
                     [attr.aria-label]="exerciseName(block.exercise) + ' set ' + (n + 1) + ' reps'"
                   />
                 </label>
-                <label>
+                <label class="outlined-field large">
                   <span class="field">RPE</span>
                   <input
                     type="number"

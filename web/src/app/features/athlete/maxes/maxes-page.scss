@@ -21,35 +21,6 @@ h3 {
   padding: 0.25rem 1rem 1rem;
   border-radius: var(--mat-sys-corner-medium);
   background: var(--mat-sys-surface-container);
-
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-  }
-
-  .field {
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-label-small);
-  }
-
-  select,
-  input {
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 2.75rem;
-    padding: 0 0.5rem;
-    border: 1px solid var(--mat-sys-outline);
-    border-radius: var(--mat-sys-corner-small);
-    background: var(--mat-sys-surface);
-    color: inherit;
-    font: var(--mat-sys-body-large);
-  }
-
-  select.ng-touched.ng-invalid,
-  input.ng-touched.ng-invalid {
-    border-color: var(--mat-sys-error);
-  }
 }
 
 .pair {

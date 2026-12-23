@@ -3,7 +3,7 @@
 
 <form class="record" novalidate [formGroup]="form" (ngSubmit)="save()">
   <h3>Record a tested max</h3>
-  <label>
+  <label class="outlined-field">
     <span class="field">Exercise</span>
     <select formControlName="exerciseId">
       <option value="" disabled>Choose an exercise</option>
@@ -13,11 +13,11 @@
     </select>
   </label>
   <div class="pair">
-    <label>
+    <label class="outlined-field">
       <span class="field">Max (kg)</span>
       <input type="number" inputmode="decimal" step="any" formControlName="kg" />
     </label>
-    <label>
+    <label class="outlined-field">
       <span class="field">Tested on</span>
       <input type="date" formControlName="testedOn" />
     </label>
