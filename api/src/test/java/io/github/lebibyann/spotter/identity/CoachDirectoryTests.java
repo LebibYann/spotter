@@ -196,6 +196,43 @@ class CoachDirectoryTests {
 	}
 
 	@Test
+	void aRealAthleteNeverSeesADemoCoach() {
+		var real = coach("Real " + marker);
+		var demo = coach("Demo " + marker);
+		markDemo(demo.id());
+		var athlete = AthleteFixture.signUp(api, jwts, "Athlete " + marker).client();
+
+		var page = search(athlete, "query=" + marker);
+		var profile = athlete.get().uri("/api/v1/coaches/{id}", demo.id()).retrieve().toEntity(JsonNode.class);
+
+		assertThat(ids(page)).containsExactly(real.id().toString());
+		assertThat(page.get("total").asLong()).isEqualTo(1);
+		assertThat(profile.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void theDemoAthleteSeesDemoCoachesOnly() {
+		var real = coach("Real " + marker);
+		var demo = coach("Demo " + marker);
+		markDemo(demo.id());
+		var athlete = AthleteFixture.signUp(api, jwts, "Athlete " + marker);
+		markDemo(athlete.id());
+
+		var page = search(athlete.client(), "query=" + marker);
+		var demoProfile = athlete.client().get().uri("/api/v1/coaches/{id}", demo.id()).retrieve().toEntity(JsonNode.class);
+		var realProfile = athlete.client().get().uri("/api/v1/coaches/{id}", real.id()).retrieve().toEntity(JsonNode.class);
+
+		assertThat(ids(page)).containsExactly(demo.id().toString());
+		assertThat(page.get("total").asLong()).isEqualTo(1);
+		assertThat(demoProfile.getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(realProfile.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+	}
+
+	private void markDemo(UUID accountId) {
+		jdbc.update("update account set demo = true where id = ?", accountId);
+	}
+
+	@Test
 	void theDirectoryRefusesACallerWithoutAToken() {
 		var list = api.anonymous().get().uri("/api/v1/coaches").retrieve().toBodilessEntity();
 		var one = api.anonymous().get().uri("/api/v1/coaches/{id}", UUID.randomUUID()).retrieve().toBodilessEntity();
