@@ -1,4 +1,4 @@
-import { Browser, expect, Locator, Page, test } from '@playwright/test';
+import { APIRequestContext, Browser, expect, Locator, Page, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -25,14 +25,18 @@ const testedMax = 107;
 /** R3: 80 % of 107 kg is 85.6 kg, rounded to the 2.5 kg increment. */
 const computedLoad = '85 kg';
 
-function isoDay(offset = 0): string {
-  const day = new Date();
-  day.setDate(day.getDate() + offset);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+/**
+ * Today and a week from today, as the API counts days (D44). The machine running the journey may sit in
+ * another zone, or past midnight where the API is not yet, so its own date is never used.
+ */
+async function apiDays(request: APIRequestContext): Promise<{ today: string; nextWeek: string }> {
+  const response = await request.get('/api/v1/today');
+  expect(response.ok()).toBe(true);
+  const { date } = (await response.json()) as { date: string };
+  const nextWeek = new Date(`${date}T00:00:00Z`);
+  nextWeek.setUTCDate(nextWeek.getUTCDate() + 7);
+  return { today: date, nextWeek: nextWeek.toISOString().slice(0, 10) };
 }
-const today = isoDay();
-const nextWeek = isoDay(7);
 
 /** With JOURNEY_FRAMES set to a folder, each step leaves a screenshot there, for the README GIF. */
 const frames = process.env['JOURNEY_FRAMES'];
@@ -89,7 +93,8 @@ async function openAthlete(coach: Page, name: string): Promise<void> {
   await expect(coach.getByRole('heading', { name, level: 2 })).toBeVisible();
 }
 
-test('milestone 2: the coached path', async ({ browser }) => {
+test('milestone 2: the coached path', async ({ browser, request }) => {
+  const { today, nextWeek } = await apiDays(request);
   let loggedSession = '';
   const coach = await signUp(browser, 'Coach', coachName);
 

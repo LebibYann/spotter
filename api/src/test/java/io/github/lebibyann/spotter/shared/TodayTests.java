@@ -7,7 +7,6 @@ import io.github.lebibyann.spotter.IntegrationTest;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -49,6 +48,6 @@ class TodayTests {
 
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 		assertThat(LocalDate.parse(response.getBody().get("date").asString())).isBetween(before, after);
-		assertThat(response.getBody().get("zone").asString()).isEqualTo(ZoneId.of("Europe/Paris").getId());
+		assertThat(response.getBody().get("zone").asString()).isEqualTo(Api.ZONE.getId());
 	}
 }

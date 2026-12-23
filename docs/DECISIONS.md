@@ -141,6 +141,13 @@ The cost: moving an exercise to another session is a remove, then an add. Drag a
 - **Origin.** The cookie needs the site and the API on one origin. Locally the Angular dev server and the compose nginx both proxy `/api`. Browsers accept a `Secure` cookie on `http://localhost`, not on another plain-HTTP host such as a LAN address.
 - **Rejected.** Keeping the access token in `sessionStorage`: a script injected into the page could read it, and a new tab still had none. Returning the same successor to both racing requests: it would mean storing the token, not its hash.
 
+## Time
+
+**D44. The API counts days in one configured zone, `Europe/Paris` by default.** The shared kernel's `Clock` runs in `spotter.time.zone` (`SPOTTER_TIME_ZONE`), so every module that asks for today (publishing, adherence, estimated maxes) gets the same date. Instants stay instants: only dates depend on the zone. The web app does not read the browser's date to pick today's session: it asks `GET /api/v1/today`, which answers `{"date": "2026-12-24", "zone": "Europe/Paris"}` and needs no token. The journey reads the same endpoint, so it passes at any hour on a machine in any zone. This adds the clock and that endpoint to the shared kernel of D27; neither holds a business rule. (#68)
+
+- **Why.** The clock was UTC and the web app used the browser's date. Between midnight and 01:00 in winter, or 02:00 in summer, Paris was a day ahead of the API: publishing, adherence and estimates used yesterday, and the athlete home looked for a session on another day than the API.
+- **Rejected.** A zone per account: coaches and athletes are in one country for now, and a per-account zone needs a setting, a migration and a choice of whose zone counts when a coach and an athlete differ. Out of scope until users in another zone ask for it. Computing the date in the browser with a hard-coded zone: it copies the API's configuration into the front end, which then drifts.
+
 ## Decided by trial at the milestone
 
 **T1. Authentication.** Settled by D24: the API issues its own JWTs.

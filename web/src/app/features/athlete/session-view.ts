@@ -59,9 +59,10 @@ export function isoDate(date: Date): IsoDate {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-/** The Monday and the Sunday of the week that holds `date`. */
-export function weekOf(date: Date): { from: IsoDate; to: IsoDate } {
-  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+/** The Monday and the Sunday of the week that holds the day `on`, whatever the browser's zone. */
+export function weekOf(on: IsoDate): { from: IsoDate; to: IsoDate } {
+  const [year, month, day] = on.split('-').map(Number);
+  const monday = new Date(year, month - 1, day);
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
   const sunday = new Date(monday);
   sunday.setDate(monday.getDate() + 6);

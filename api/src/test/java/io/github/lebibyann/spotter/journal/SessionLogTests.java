@@ -9,7 +9,6 @@ import io.github.lebibyann.spotter.PublishedEvents;
 import io.github.lebibyann.spotter.shared.security.Role;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -33,7 +32,7 @@ import tools.jackson.databind.JsonNode;
 class SessionLogTests {
 
 	// The application's clock is UTC, so "today" is the same day here and in the service.
-	private static final LocalDate TODAY = LocalDate.now(ZoneOffset.UTC);
+	private static final LocalDate TODAY = LocalDate.now(Api.ZONE);
 
 	@Autowired
 	private Api api;

@@ -8,7 +8,6 @@ import io.github.lebibyann.spotter.IntegrationTest;
 import io.github.lebibyann.spotter.shared.security.Role;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -33,7 +32,7 @@ import tools.jackson.databind.JsonNode;
 class AthletePlanTests {
 
 	// The application's clock is UTC, so "today" is the same day here and in the service.
-	private static final LocalDate TODAY = LocalDate.now(ZoneOffset.UTC);
+	private static final LocalDate TODAY = LocalDate.now(Api.ZONE);
 
 	@Autowired
 	private Api api;
