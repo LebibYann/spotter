@@ -12,7 +12,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** One max in an athlete's history. Entries are never changed; a new one supersedes the last. */
+/** One max in an athlete's history. Entries are never changed; a new one supersedes the last.
+ * A correction deletes the estimates of its log (R4, R6). */
 @Entity
 @Table(name = "athlete_max")
 class MaxEntry {
@@ -38,6 +39,10 @@ class MaxEntry {
 	@Column(nullable = false, updatable = false)
 	private MaxSource source;
 
+	// The log an estimate came from; null for a test and for an estimate recorded before logs were linked.
+	@Column(name = "logged_session_id", updatable = false)
+	private UUID loggedSessionId;
+
 	protected MaxEntry() {
 	}
 
@@ -47,6 +52,12 @@ class MaxEntry {
 		this.kg = kg;
 		this.recordedOn = recordedOn;
 		this.source = source;
+	}
+
+	static MaxEntry estimated(UUID athleteId, UUID loggedSessionId, UUID exerciseId, BigDecimal kg, LocalDate on) {
+		var entry = new MaxEntry(athleteId, exerciseId, kg, on, MaxSource.ESTIMATED);
+		entry.loggedSessionId = loggedSessionId;
+		return entry;
 	}
 
 	UUID exerciseId() {
