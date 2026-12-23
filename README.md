@@ -8,7 +8,9 @@ spotter is a web platform where athletes find a coach, subscribe, and follow the
 
 ## Status
 
-**Milestone 2: V1, the coached path.** The skeleton runs locally with sign-in by token; the features come next. Deployment waits for its own milestone. See the [roadmap](docs/ROADMAP.md).
+Milestone 2, the coached path, is done. A coach builds a program, athletes subscribe and log their sessions at computed loads, and the coach sees adherence. The [Playwright journey](web/e2e/journey.spec.ts) proves it in every CI run.
+
+The work now is milestone 2b, **Showable V1**: a real design, a coach side that answers "who is on track?", and no lost log. Nothing is deployed yet. Deployment, coaching depth and training cycles follow, in that order. See the [roadmap](docs/ROADMAP.md).
 
 ## Run it locally
 
@@ -28,9 +30,29 @@ The [Playwright journey](web/e2e/journey.spec.ts) plays this on the compose stac
 
 ## Stack
 
-Java 25 · Spring Boot 4.2 · Spring Modulith 2 · Spring Security (JWT) · PostgreSQL + Flyway · Spring Batch · Angular 22 · Angular Material · Testcontainers · Playwright · Docker Compose · GitHub Actions · Cloud Run · Cloudflare.
+**Runs today**, checked against `api/pom.xml`, `web/package.json` and `compose.yaml`:
+
+- **API:** Java 25, Spring Boot 4.2, Spring Modulith 2, Spring Data JPA, Spring Security with JWTs the API issues itself, springdoc-openapi, PostgreSQL 18 with Flyway.
+- **Front end:** Angular 22 with Angular Material.
+- **Tests:** JUnit with Testcontainers on a real PostgreSQL, JaCoCo, Vitest, Playwright.
+- **Local stack:** Docker Compose starts PostgreSQL, the API and the front end. It also starts Mailpit and fake-gcs-server, which the API does not use yet.
+- **CI:** GitHub Actions runs `scripts/check.sh`.
+
+**Planned**, not in the code yet:
+
+- Spring Batch, for alerts and summaries (milestone 4).
+- Chart.js through ng2-charts, for charts.
+- Cloud Run, Cloudflare, managed PostgreSQL and Cloud Storage, at the deployment milestone.
+- Micrometer, Prometheus and Grafana (milestone 5).
 
 Details and reasons: [architecture](docs/ARCHITECTURE.md) and [decisions](docs/DECISIONS.md).
+
+## Read these first
+
+- **[D34](docs/DECISIONS.md), the program editor.** Two editors were built on the same program and given the same task. The decision records what each one did.
+- **[D35](docs/DECISIONS.md), one call across modules.** Why `journal` marks a planned session logged with a direct call and not an event.
+- **[`VersionMove`](api/src/main/java/io/github/lebibyann/spotter/programs/internal/VersionMove.java), rule R2.** A pure function that decides what happens to each session of an athlete's plan when the coach publishes a new version. [`VersionMoveTests`](api/src/test/java/io/github/lebibyann/spotter/programs/internal/VersionMoveTests.java) runs it without Spring.
+- **[D43](docs/DECISIONS.md), staying signed in.** A rotating refresh token, and the cost of its reuse grace period.
 
 ## Where to read what
 
