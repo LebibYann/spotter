@@ -60,7 +60,7 @@ Each entry says what is true now. Fix the wording of an entry by editing it. To 
 
 **D23. Everything is in English:** code, docs, commits, issues and interface copy.
 
-**D24. The API issues and verifies its own JWTs.** Spring Security signs tokens with HS256 and checks them as an OAuth2 resource server. One key, from the `SPOTTER_JWT_SECRET` environment variable, signs and verifies; the app refuses to start without 32 characters or more. A token carries the user's id as `sub` and the role as `role`, and lives 15 minutes. No external provider: the API is the only party that issues or reads tokens. Settles T1. (The user chose this on 2026-12-15.)
+**D24. The API issues and verifies its own JWTs.** Spring Security signs tokens with HS256 and checks them as an OAuth2 resource server. One key, from the `SPOTTER_JWT_SECRET` environment variable, signs and verifies; the app refuses to start without 32 characters or more. A token carries the user's id as `sub` and the role as `role`, and lives 15 minutes; how a user stays signed in longer is D43. No external provider: the API is the only party that issues or reads tokens. Settles T1. (The user chose this on 2026-12-15.)
 
 **D25. Deployment waits.** Milestone 1 ends without deployment, and work moves to V1. The Cloud Run, Cloudflare and managed PostgreSQL work becomes its own milestone, scheduled later. Supersedes the part of D3 that requires V1 to be deployed before V2 starts. D21 still describes the target hosting. (The user chose this on 2026-12-15.)
 
@@ -128,6 +128,19 @@ The cost: moving an exercise to another session is a remove, then an add. Drag a
 
 **D42. A coach reads every max of an athlete they coach, and only the sessions of the plans they assigned.** Maxes describe the athlete, so the current coach needs all of them to set loads (R3). Logged sessions belong to the plan they followed: a former coach's sessions stay private to that coach and the athlete (R1). Once the subscription ends, the coach reads none of it. Decided by the project owner for #47.
 
+## Staying signed in
+
+**D43. A rotating refresh token keeps a user signed in; the access token stays short and in memory.** Settles O1, and replaces the lifetime part of D24: the access token still lives 15 minutes, but a user no longer signs in again when it expires. The alternative, a longer access token, was smaller but weaker: a stolen token cannot be revoked. (The project owner chose this on #65.)
+
+- **Access token.** The JWT of D24, 15 minutes, held in the page's memory only. A reload or a new tab gets a fresh one from the refresh token.
+- **Refresh token.** 32 random bytes, opaque, sent in a cookie `spotter_refresh`: `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`. The API stores only its SHA-256 hash. It lives 14 days from its issue (`spotter.refresh.lifetime`), so a user who comes back within 14 days stays signed in.
+- **Family.** Each sign-in or sign-up, demo ones included, starts a family. `POST /api/v1/auth/refresh` takes the cookie, rotates it, and answers a new access token and a new cookie in the same family. Every rotation locks the family's row, so two rotations of one family never interleave.
+- **Reuse.** A token presented again after its rotation revokes its whole family, and the user signs in again. Exception: within 30 seconds of the rotation (`spotter.refresh.reuse-grace`), it gets a new token in the same family instead. Two tabs, or two requests, that refresh with the same cookie at once then both stay signed in. The cost: for 30 seconds, a stolen token that was just rotated still works once more. Okta's default grace period is the same 30 seconds.
+- **Sign-out.** `POST /api/v1/auth/sign-out` revokes the family of the cookie it gets and clears the cookie.
+- **Front end.** On start, the app trades the cookie for an access token. On a 401, the interceptor refreshes silently, one request shared by every caller, and resends the request; only if that fails does it ask the user to sign in again.
+- **Origin.** The cookie needs the site and the API on one origin. Locally the Angular dev server and the compose nginx both proxy `/api`. Browsers accept a `Secure` cookie on `http://localhost`, not on another plain-HTTP host such as a LAN address.
+- **Rejected.** Keeping the access token in `sessionStorage`: a script injected into the page could read it, and a new tab still had none. Returning the same successor to both racing requests: it would mean storing the token, not its hash.
+
 ## Decided by trial at the milestone
 
 **T1. Authentication.** Settled by D24: the API issues its own JWTs.
@@ -144,7 +157,7 @@ The cost: moving an exercise to another session is a remove, then an add. Drag a
 
 ## Open questions
 
-**O1. Token refresh.** D24 sets a 15-minute lifetime. Whether a refresh token keeps a user signed in longer is open; until then the user signs in again.
+**O1. Token refresh.** Settled by D43: a rotating refresh token.
 
 **O2. Can a session that counts as done at half its sets (R5) still be completed after 72 h (R6)?** Settled by D37: no, the log locks at 72 h.
 
