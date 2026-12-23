@@ -8,18 +8,16 @@ export interface SessionUser {
   expiresAt: Date;
 }
 
-const STORAGE_KEY = 'spotter.token';
-/** Set while the user is a demo account, which has no password and signs in again with one click (D39). */
-const DEMO_KEY = 'spotter.demo';
-
 /**
- * Holds the API's access token. It lives in sessionStorage, so it ends with the tab. The token is
- * decoded only to route by role; the API verifies it on every request.
+ * Holds the API's access token, in memory only (D43): a reload or a new tab starts signed out, and
+ * `RefreshToken` restores the session from the refresh cookie. The token is decoded only to route by
+ * role; the API verifies it on every request.
  */
 @Injectable({ providedIn: 'root' })
 export class Session {
-  private readonly token = signal<string | null>(read(STORAGE_KEY));
-  private readonly signedInAsDemo = signal(read(DEMO_KEY) !== null);
+  private readonly token = signal<string | null>(null);
+  /** Set while the user is a demo account, which has no password and signs in again with one click (D39). */
+  private readonly signedInAsDemo = signal(false);
 
   readonly user = computed(() => decode(this.token()));
   readonly demo = this.signedInAsDemo.asReadonly();
@@ -30,26 +28,13 @@ export class Session {
   }
 
   start(token: string, { demo }: { demo: boolean } = { demo: false }): void {
-    sessionStorage.setItem(STORAGE_KEY, token);
-    if (demo) sessionStorage.setItem(DEMO_KEY, 'true');
-    else sessionStorage.removeItem(DEMO_KEY);
     this.token.set(token);
     this.signedInAsDemo.set(demo);
   }
 
   end(): void {
-    sessionStorage.removeItem(STORAGE_KEY);
-    sessionStorage.removeItem(DEMO_KEY);
     this.token.set(null);
     this.signedInAsDemo.set(false);
-  }
-}
-
-function read(key: string): string | null {
-  try {
-    return sessionStorage.getItem(key);
-  } catch {
-    return null;
   }
 }
 

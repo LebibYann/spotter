@@ -252,3 +252,30 @@ test('milestone 2: the coached path', async ({ browser }) => {
     await snap(coach);
   });
 });
+
+test('a user stays signed in across a reload and a new tab, until they sign out (D43)', async ({
+  browser,
+}) => {
+  const coach = await signUp(browser, 'Coach', `Ari Lund ${run}`);
+
+  await coach.reload();
+  await expect(coach).toHaveURL(/\/coach$/);
+  await expect(coach.getByRole('button', { name: 'Sign out' })).toBeVisible();
+
+  const secondTab = await coach.context().newPage();
+  await secondTab.goto('/coach/settings');
+  await expect(secondTab).toHaveURL(/\/coach\/settings$/);
+
+  // Both tabs start at once with the same refresh cookie: neither is signed out.
+  await Promise.all([coach.reload(), secondTab.reload()]);
+  await expect(coach.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(secondTab.getByRole('button', { name: 'Sign out' })).toBeVisible();
+
+  const signedOut = coach.waitForResponse('**/api/v1/auth/sign-out');
+  await coach.getByRole('button', { name: 'Sign out' }).click();
+  await expect(coach).toHaveURL(/\/sign-in$/);
+  expect((await signedOut).status()).toBe(204);
+  await secondTab.reload();
+  await expect(secondTab.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await coach.context().close();
+});

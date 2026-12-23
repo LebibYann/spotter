@@ -46,11 +46,15 @@ describe('SessionPage', () => {
     http = TestBed.inject(HttpTestingController);
   }
 
-  /** A reload keeps what the browser stores (the token and the draft) and nothing else. */
+  /**
+   * A reload keeps what the browser stores (the refresh cookie and the draft) and nothing else. The app
+   * then signs the same athlete in again from the cookie (D43).
+   */
   function reload(): void {
     http.verify();
     TestBed.resetTestingModule();
     configure();
+    TestBed.inject(Session).start(fakeToken('ATHLETE', 900, ATHLETE));
   }
 
   beforeEach(() => {

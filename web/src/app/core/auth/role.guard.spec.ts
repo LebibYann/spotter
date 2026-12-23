@@ -7,7 +7,6 @@ import { fakeToken } from './test-tokens';
 
 describe('role routes', () => {
   beforeEach(() => {
-    sessionStorage.clear();
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
   });
 
