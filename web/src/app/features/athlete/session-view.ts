@@ -46,6 +46,8 @@ export function describeTarget(
       return `RPE ${target.value}`;
     case 'NO_MAX':
       return `${exercise.loadValue}% of max, which cannot be computed: no max recorded yet`;
+    case 'NOT_RECORDED':
+      return `${exercise.loadValue}% of max, target not recorded with this log`;
     default: {
       const _exhaustive: never = target;
       return _exhaustive;

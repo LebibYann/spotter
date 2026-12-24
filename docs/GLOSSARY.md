@@ -23,6 +23,8 @@ One word per thing, the same in code, interface copy and commits.
 | Athlete plan | `AthletePlan` | An athlete's own copy of the planned sessions, which their coach can edit for them alone. |
 | Logged session | `LoggedSession` | What the athlete did, linked to a planned session of a specific version. |
 | Logged set | `LoggedSet` | Load, reps, RPE, optional video. |
+| Target | `Target` | The load to aim for on a planned exercise: kg, an RPE, or none when the max is missing (R3). Stored with the log. |
+| Short set | `ShortSet` | A logged set below its target in kg, short of the planned reps, or at least 1 RPE above plan (R9). |
 | Max | `Max` | 1RM from a test or an estimate, kept as history. |
 | Increment | `LoadIncrement` | Rounding step for loads, 2.5 kg by default. |
 | RPE | `rpe` | Rating of perceived exertion, 1 to 10. |
