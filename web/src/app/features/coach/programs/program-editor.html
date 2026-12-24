@@ -9,7 +9,7 @@
   }
   @case ('ready') {
     <header class="head">
-      <h2>{{ name() }}</h2>
+      <h1>{{ name() }}</h1>
       <div class="actions">
         <button
           mat-flat-button
@@ -65,7 +65,7 @@
       @for (week of weeks.controls; track week; let w = $index) {
         <section class="week" [attr.aria-label]="'Week ' + (w + 1)">
           <header class="week-head">
-            <h3>Week {{ w + 1 }}</h3>
+            <h2>Week {{ w + 1 }}</h2>
             <button
               mat-button
               type="button"
@@ -84,7 +84,7 @@
               [attr.aria-label]="'Session ' + (s + 1) + ' of week ' + (w + 1)"
             >
               <header class="session-head">
-                <h4>Session {{ s + 1 }}</h4>
+                <h3>Session {{ s + 1 }}</h3>
                 <button
                   mat-button
                   type="button"
@@ -210,7 +210,7 @@
     </form>
 
     <section class="versions" aria-label="Published versions">
-      <h3>Published versions</h3>
+      <h2>Published versions</h2>
       @for (version of versions(); track version.number) {
         <a [routerLink]="['/coach/programs', id, 'versions', version.number]"
           >Version {{ version.number }}</a

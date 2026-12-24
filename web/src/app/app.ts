@@ -1,39 +1,26 @@
+import { DOCUMENT } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { RefreshToken } from './core/auth/refresh-token';
-import { Session } from './core/auth/session';
-import { DraftStore } from './features/athlete/sessions/draft-store';
+import { RouterOutlet } from '@angular/router';
 
+/**
+ * The root: a skip link, then whichever shell the route picks. Each shell draws the navigation and its
+ * own `main`, which the skip link moves focus to.
+ */
 @Component({
-  imports: [MatButtonModule, MatToolbarModule, RouterLink, RouterOutlet],
+  imports: [RouterOutlet],
   selector: 'app-root',
   styleUrl: './app.scss',
   template: `
-    <mat-toolbar>
-      <a routerLink="/">spotter</a>
-      <span class="spacer"></span>
-      @if (session.user()) {
-        <button mat-button type="button" (click)="signOut()">Sign out</button>
-      } @else {
-        <a mat-button routerLink="/sign-in">Sign in</a>
-        <a mat-button routerLink="/sign-up">Sign up</a>
-      }
-    </mat-toolbar>
-    <main><router-outlet /></main>
+    <a class="skip-link" href="#main" (click)="skipToContent($event)">Skip to content</a>
+    <router-outlet />
   `,
 })
 export class App {
-  protected readonly session = inject(Session);
-  private readonly refreshToken = inject(RefreshToken);
-  private readonly router = inject(Router);
-  private readonly drafts = inject(DraftStore);
+  private readonly document = inject(DOCUMENT);
 
-  protected signOut(): void {
-    const user = this.session.user();
-    if (user) this.drafts.clearAthlete(user.id);
-    this.refreshToken.signOut();
-    void this.router.navigateByUrl('/sign-in');
+  /** A plain `#main` link would leave the route, because the page has a `<base href="/">`. */
+  protected skipToContent(event: Event): void {
+    event.preventDefault();
+    this.document.getElementById('main')?.focus();
   }
 }

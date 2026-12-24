@@ -491,7 +491,7 @@ describe('SessionPage', () => {
       }),
     );
 
-    expect(page.querySelector('h3')!.textContent).toContain('Tempo Split Squat');
+    expect(page.querySelector('h2')!.textContent).toContain('Tempo Split Squat');
     expect(input('Tempo Split Squat set 1 kg')).not.toBeNull();
   });
 

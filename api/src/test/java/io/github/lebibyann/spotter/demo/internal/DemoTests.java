@@ -44,6 +44,12 @@ class DemoTests {
 	}
 
 	@Test
+	void theDemoAccountsTellTheirNameToTheUserMenu() {
+		assertThat(me(demo("coach")).get("name").asString()).isNotBlank();
+		assertThat(me(demo("athlete")).get("name").asString()).isNotBlank();
+	}
+
+	@Test
 	void aDemoSignInStaysSignedInWithARefreshTokenLikeAnyOther() {
 		var signedIn = api.anonymous().post().uri("/api/v1/auth/demo/athlete").retrieve().toEntity(JsonNode.class);
 		var cookie = signedIn.getHeaders().getFirst(HttpHeaders.SET_COOKIE);

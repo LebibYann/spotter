@@ -4,7 +4,7 @@
   <p class="failure" role="alert">This coach was not found.</p>
 } @else if (coach.hasValue() && !current.isLoading()) {
   @let profile = coach.value();
-  <h2>{{ profile.name }}</h2>
+  <h1>{{ profile.name }}</h1>
   @if (profile.sports.length > 0) {
     <p class="sports">{{ profile.sports.join(', ') }}</p>
   }

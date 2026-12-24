@@ -1,64 +1,28 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { DOCUMENT } from '@angular/common';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { App } from './app';
-import { Session } from './core/auth/session';
-import { fakeToken } from './core/auth/test-tokens';
 
-describe('App toolbar', () => {
-  let fixture: ComponentFixture<App>;
-  let toolbar: HTMLElement;
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      imports: [App],
-      providers: [provideRouter([{ path: '**', children: [] }]), provideHttpClient(), provideHttpClientTesting()],
-    });
-    fixture = TestBed.createComponent(App);
-    toolbar = (fixture.nativeElement as HTMLElement).querySelector('mat-toolbar')!;
-  });
-
-  afterEach(() => TestBed.inject(Session).end());
-
-  const labels = () => Array.from(toolbar.querySelectorAll('a, button')).map((e) => e.textContent?.trim());
-
-  it('offers sign in and sign up to a visitor', () => {
+describe('App', () => {
+  it('starts with a skip link that moves focus to the main content, without leaving the route', async () => {
+    TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(App);
+    const document = TestBed.inject(DOCUMENT);
+    const main = document.createElement('main');
+    main.id = 'main';
+    main.tabIndex = -1;
+    document.body.append(main);
     fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const link = root.querySelector<HTMLAnchorElement>('a.skip-link')!;
 
-    expect(labels()).toEqual(['spotter', 'Sign in', 'Sign up']);
-  });
+    expect(root.firstElementChild).toBe(link);
+    const notCancelled = link.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true }),
+    );
 
-  it('signs the user out, revokes the refresh cookie and goes to the sign-in page', async () => {
-    const session = TestBed.inject(Session);
-    session.start(fakeToken('COACH'));
-    fixture.detectChanges();
-    expect(labels()).toEqual(['spotter', 'Sign out']);
-
-    toolbar.querySelector('button')!.click();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(session.user()).toBeNull();
-    TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: '/api/v1/auth/sign-out' }).flush(null);
-    expect(TestBed.inject(Router).url).toBe('/sign-in');
-    expect(labels()).toEqual(['spotter', 'Sign in', 'Sign up']);
-  });
-
-  it('forgets the unsaved sets of the athlete who signs out, and only theirs', async () => {
-    const athlete = 'a1000000-0000-4000-8000-000000000001';
-    const other = 'a1000000-0000-4000-8000-000000000002';
-    localStorage.setItem(`spotter.draft.${athlete}.s1.1`, '[]');
-    localStorage.setItem(`spotter.draft.${other}.s1.1`, '[]');
-    TestBed.inject(Session).start(fakeToken('ATHLETE', 900, athlete));
-    fixture.detectChanges();
-
-    toolbar.querySelector('button')!.click();
-    await fixture.whenStable();
-
-    expect(localStorage.getItem(`spotter.draft.${athlete}.s1.1`)).toBeNull();
-    expect(localStorage.getItem(`spotter.draft.${other}.s1.1`)).not.toBeNull();
-    TestBed.inject(HttpTestingController).expectOne('/api/v1/auth/sign-out').flush(null);
-    localStorage.clear();
+    expect(notCancelled).toBe(false);
+    expect(document.activeElement).toBe(main);
+    main.remove();
   });
 });

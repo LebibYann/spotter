@@ -1,5 +1,5 @@
 <section aria-label="Weekly adherence">
-  <h3>Weekly adherence</h3>
+  <h2>Weekly adherence</h2>
   @if (cycles.error()) {
     <p class="failure" role="alert">The adherence did not load. Reload the page to try again.</p>
   } @else if (cycles.hasValue()) {
@@ -7,13 +7,13 @@
       @for (cycle of cycles.value(); track cycle.assignmentId) {
         @let name = cycleNames().get(cycle.assignmentId);
         <li class="cycle">
-          <h4>
+          <h3>
             @if (name) {
               {{ name.program }}, from {{ name.from | appDate }}
             } @else {
               Program
             }
-          </h4>
+          </h3>
           <p class="total">Sessions done: {{ cycle.done }} of {{ cycle.planned }}</p>
           <ul class="weeks">
             @for (week of cycle.weeks; track week.week) {

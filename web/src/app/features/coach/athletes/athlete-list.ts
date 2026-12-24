@@ -7,8 +7,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, tap } from 'rxjs';
 import { fieldErrors, problemDetail } from '../../../core/api/problem-details';
+import { PendingRequests } from '../pending-requests';
 import { ProgramApi } from '../programs/program-api';
 import { AthletePlanApi } from './athlete-plan-api';
 import { SubscriptionApi } from './subscription-api';
@@ -37,13 +38,17 @@ export class AthleteList {
   private readonly subscriptions = inject(SubscriptionApi);
   private readonly plans = inject(AthletePlanApi);
   private readonly programApi = inject(ProgramApi);
+  private readonly pendingRequests = inject(PendingRequests);
 
   protected readonly roster = rxResource({
     stream: () =>
       forkJoin({
         pending: this.subscriptions.list('PENDING'),
         active: this.subscriptions.list('ACTIVE'),
-      }),
+      }).pipe(
+        // The badge on Athletes in the shell follows what this page just read.
+        tap(({ pending }) => this.pendingRequests.set(pending.length)),
+      ),
   });
   protected readonly programs = rxResource({ stream: () => this.programApi.list() });
 

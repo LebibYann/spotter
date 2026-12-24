@@ -125,7 +125,7 @@ describe('ProgramEditor', () => {
   it('shows the draft with the exercise names from the library', async () => {
     await open();
 
-    expect(page.querySelector('h2')?.textContent).toBe('Strength block');
+    expect(page.querySelector('h1')?.textContent).toBe('Strength block');
     expect(plannedNames(sessionOf(1, 1))).toEqual(['Back Squat', 'Bench Press']);
     expect(field('Bench Press', 'Load').value).toBe('80');
     expect(page.querySelector('.versions')?.textContent).toContain('Not published yet.');

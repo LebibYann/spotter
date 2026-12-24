@@ -59,7 +59,7 @@ describe('AthleteAdherence', () => {
   const text = (el: Element | null) => el?.textContent?.replace(/\s+/g, ' ').trim();
   const cycles = () =>
     Array.from(page.querySelectorAll('.cycle'), (cycle) => ({
-      name: text(cycle.querySelector('h4')),
+      name: text(cycle.querySelector('h3')),
       total: text(cycle.querySelector('.total')),
       weeks: Array.from(cycle.querySelectorAll('.weeks li'), (week) => text(week)),
     }));

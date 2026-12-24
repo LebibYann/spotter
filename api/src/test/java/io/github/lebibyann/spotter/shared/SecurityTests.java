@@ -12,14 +12,17 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Map;
 import java.util.UUID;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import tools.jackson.databind.JsonNode;
 
 @IntegrationTest
 class SecurityTests {
@@ -32,12 +35,23 @@ class SecurityTests {
 	@Autowired
 	private JwtEncoder encoder;
 
+	@Autowired
+	private JwtDecoder jwts;
+
 	@Test
 	void aSignedTokenIdentifiesTheCaller() {
-		var response = api.as(COACH, Role.COACH).get().uri("/api/v1/me").retrieve().toEntity(String.class);
+		// /me reads the account, so the caller signs up first.
+		var signedUp = api.anonymous().post().uri("/api/v1/auth/coaches")
+			.body(Map.of("email", "coach-" + UUID.randomUUID() + "@example.test",
+				"password", "correct horse battery", "name", "Jordan Vale"))
+			.retrieve().body(JsonNode.class);
+		var id = jwts.decode(signedUp.get("token").asString()).getSubject();
+
+		var response = api.as(UUID.fromString(id), Role.COACH).get().uri("/api/v1/me").retrieve()
+			.toEntity(String.class);
 
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-		assertThat(response.getBody()).contains(COACH.toString()).contains("\"COACH\"");
+		assertThat(response.getBody()).contains(id).contains("\"COACH\"");
 	}
 
 	@Test

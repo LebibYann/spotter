@@ -1,6 +1,6 @@
 <app-current-coach />
 
-<h2>Today</h2>
+<h1>Today</h1>
 
 @if (sessions.error()) {
   <p class="failure" role="alert">Your sessions did not load. Reload the page to try again.</p>
@@ -14,7 +14,7 @@
       [attr.aria-label]="'Today’s session, week ' + session.week + ' session ' + session.session"
     >
       <header>
-        <h3>Week {{ session.week }}, session {{ session.session }}</h3>
+        <h2>Week {{ session.week }}, session {{ session.session }}</h2>
         @if (session.movedToVersion; as version) {
           <app-version-badge [version]="version" />
         }
@@ -50,7 +50,7 @@
     </article>
   }
 
-  <h2>This week</h2>
+  <h2 class="week-title">This week</h2>
   @if (sessions.value().sessions.length === 0) {
     <p class="empty">Nothing is planned this week.</p>
   } @else {
@@ -79,7 +79,3 @@
 } @else {
   <p class="empty">Loading your sessions…</p>
 }
-
-<nav class="more" aria-label="More">
-  <a mat-button routerLink="maxes">Your maxes</a>
-</nav>

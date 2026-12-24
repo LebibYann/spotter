@@ -1,4 +1,4 @@
-<a routerLink="/coach/athletes" class="back">All athletes</a>
+<a mat-button routerLink="/coach/athletes" class="back">All athletes</a>
 
 @if (notCoached()) {
   <p class="failure" role="alert">
@@ -8,7 +8,7 @@
   <p class="failure" role="alert">The athlete did not load. Reload the page to try again.</p>
 } @else if (plan.hasValue()) {
   <header class="head">
-    <h2>{{ athlete()?.athleteName ?? 'Athlete' }}</h2>
+    <h1>{{ athlete()?.athleteName ?? 'Athlete' }}</h1>
     @if (athlete()) {
       <button mat-stroked-button type="button" [disabled]="ending()" (click)="confirmEnd()">
         End subscription
@@ -21,7 +21,7 @@
   }
 
   <section aria-label="Plan">
-    <h3>Plan</h3>
+    <h2>Plan</h2>
     @if (library.error()) {
       <p class="failure" role="alert">
         The exercise library did not load. Reload the page to see exercise names and to edit.
@@ -31,7 +31,7 @@
       @for (session of plan.value().sessions; track session.id) {
         <li class="session" [attr.aria-label]="'Session of ' + session.on">
           <header class="session-head">
-            <h4>{{ session.on | appDate }}</h4>
+            <h3>{{ session.on | appDate }}</h3>
             <span class="where">
               {{ programName(session) }}, version {{ session.version }}, week {{ session.week }},
               session {{ session.session }}

@@ -1,8 +1,8 @@
 <a class="back" routerLink="/athlete">← Back to your week</a>
-<h2>Your maxes</h2>
+<h1>Your maxes</h1>
 
 <form class="record" novalidate [formGroup]="form" (ngSubmit)="save()">
-  <h3>Record a tested max</h3>
+  <h2>Record a tested max</h2>
   <label class="outlined-field">
     <span class="field">Exercise</span>
     <select formControlName="exerciseId">
@@ -44,7 +44,7 @@
   <button mat-flat-button type="submit" [disabled]="saving()">Record max</button>
 </form>
 
-<h3>Current maxes</h3>
+<h2>Current maxes</h2>
 @if (current.error()) {
   <p class="failure" role="alert">Your maxes did not load. Reload the page to try again.</p>
 } @else if (current.hasValue()) {
