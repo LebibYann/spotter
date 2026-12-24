@@ -5,17 +5,27 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
-import { Observable } from 'rxjs';
 import { fieldErrors } from '../../core/api/problem-details';
 import { Session } from '../../core/auth/session';
-import { AuthApi, SignUpRole, TokenResponse } from './auth-api';
+import { AuthApi } from './auth-api';
+import { DemoEntry } from './demo-entry';
 import { homeFor } from './role-home';
 import { showFieldErrors, signInFailure } from './server-errors';
 
-/** Signs a user in, whatever their role, and sends them to their role's home. The API judges every field. */
+/**
+ * Signs a user in, whatever their role, and sends them to their role's home. The API judges every field.
+ * Where the demo runs, it comes first: it is how most visitors come in.
+ */
 @Component({
   selector: 'app-sign-in',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    DemoEntry,
+  ],
   templateUrl: './sign-in.html',
   styleUrl: './auth-page.scss',
 })
@@ -31,19 +41,11 @@ export class SignIn {
   protected readonly demo = toSignal(this.api.demoAvailable(), { initialValue: false });
 
   protected submit(): void {
-    this.start(this.api.signIn(this.form.getRawValue()), false);
-  }
-
-  protected tryAs(role: SignUpRole): void {
-    this.start(this.api.demoSignIn(role), true);
-  }
-
-  private start(signIn: Observable<TokenResponse>, demo: boolean): void {
     this.saving.set(true);
     this.failure.set(null);
-    signIn.subscribe({
+    this.api.signIn(this.form.getRawValue()).subscribe({
       next: ({ token }) => {
-        this.session.start(token, { demo });
+        this.session.start(token);
         void this.router.navigateByUrl(homeFor(this.session.user()));
       },
       error: (error: unknown) => {

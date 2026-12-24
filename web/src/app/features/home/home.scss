@@ -1,0 +1,79 @@
+:host {
+  display: block;
+}
+
+.intro {
+  max-width: 52rem;
+}
+
+h1 {
+  margin: 0;
+  font: 700 clamp(2.5rem, 7vw, 4.25rem) / 1.02 var(--display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: 36rem;
+  margin: var(--s4) 0 var(--s5);
+  color: var(--iron);
+  font: 400 1.1875rem/1.45 var(--body);
+}
+
+// Reserves the room the way in will take, so the capture does not jump when the probe answers.
+.way-in {
+  min-height: 9rem;
+}
+
+.note {
+  margin: var(--s3) 0 0;
+  color: var(--iron);
+  font: var(--mat-sys-body-small);
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+
+.capture {
+  margin: var(--s6) 0 0;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-m);
+    box-shadow: 0 12px 32px rgb(22 24 29 / 12%);
+  }
+}
+
+footer {
+  margin-top: var(--s6);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+  color: var(--iron);
+  font: var(--mat-sys-body-small);
+}
+
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--planned);
+}
+
+[data-status='up'] .dot {
+  background: var(--done);
+}
+
+[data-status='down'] .dot {
+  background: var(--missed);
+}

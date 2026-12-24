@@ -1,13 +1,29 @@
 <h1>Sign up</h1>
 
 <form [formGroup]="form" (ngSubmit)="submit()">
-  <div class="role">
-    <span class="role-label" id="role-label">I am a</span>
-    <mat-button-toggle-group formControlName="role" aria-labelledby="role-label">
-      <mat-button-toggle value="COACH">Coach</mat-button-toggle>
-      <mat-button-toggle value="ATHLETE">Athlete</mat-button-toggle>
-    </mat-button-toggle-group>
-  </div>
+  <fieldset class="roles" [attr.aria-describedby]="roleMissing() ? 'role-missing' : null">
+    <legend>I am a</legend>
+    <label class="role-choice">
+      <input type="radio" formControlName="role" value="COACH" />
+      <span class="role-name">Coach</span>
+      <span class="role-says"
+        >I write programs. I publish versions and follow what my athletes log.</span
+      >
+    </label>
+    <label class="role-choice">
+      <input type="radio" formControlName="role" value="ATHLETE" />
+      <span class="role-name">Athlete</span>
+      <span class="role-says"
+        >I follow a plan. I see each session at the load to lift and log my sets.</span
+      >
+    </label>
+    <p class="role-note">You cannot change this later.</p>
+    @if (roleMissing()) {
+      <p class="role-missing" id="role-missing" role="alert">
+        Choose coach or athlete to create your account.
+      </p>
+    }
+  </fieldset>
 
   <mat-form-field>
     <mat-label>Name</mat-label>
@@ -37,9 +53,7 @@
     <p class="failure" role="alert">{{ message }}</p>
   }
 
-  <button mat-flat-button type="submit" [disabled]="saving() || form.controls.role.value === null">
-    Create account
-  </button>
+  <button mat-flat-button type="submit" [disabled]="saving()">Create account</button>
 </form>
 
 <p class="switch">Already have an account? <a routerLink="/sign-in">Sign in</a></p>

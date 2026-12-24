@@ -109,7 +109,7 @@ The cost: moving an exercise to another session is a remove, then an add. Drag a
 
 **D38. A session moved by a new version shows a badge to the athlete.** When publishing moves an upcoming session to a new version (R2), the athlete's view marks it "updated to version N". There is nothing to dismiss and no read state to keep. Settles U1.
 
-**D39. The demo is tried with a one-click sign-in.** The sign-in page offers "Try as coach" and "Try as athlete" on seeded demo data, which is reset so one visitor's changes do not stay for the next. The demo sign-in exists only where the demo runs; no password is published. Settles U2.
+**D39. The demo is tried with a one-click sign-in.** The home page and the sign-in page offer "Try as coach" and "Try as athlete" (the home page since #71) on seeded demo data, which is reset so one visitor's changes do not stay for the next. The demo sign-in exists only where the demo runs; no password is published. Settles U2.
 
 **D40. Coach-defined training cycles get their own milestone, after deployment.** A coach sets a cycle's length and its deload week, each week's load per exercise as a % of max, the increase of the training max after each cycle, and whether the deload cuts sets or reps as well as load. Common practice is a lighter week every four to six weeks rather than a full break. Milestone 2 stays as it is: a coach already writes a block with rising % and a deload week by hand, on top of R3.
 
