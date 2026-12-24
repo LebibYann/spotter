@@ -6,6 +6,8 @@ import io.github.lebibyann.spotter.exercises.ExerciseView;
 import io.github.lebibyann.spotter.journal.Maxes;
 import io.github.lebibyann.spotter.journal.SessionCorrected;
 import io.github.lebibyann.spotter.journal.SessionLogged;
+import io.github.lebibyann.spotter.journal.internal.LoggedSession.PlannedTarget;
+import io.github.lebibyann.spotter.journal.internal.ShortSet.Mark;
 import io.github.lebibyann.spotter.programs.LoadIncrement;
 import io.github.lebibyann.spotter.programs.LoadType;
 import io.github.lebibyann.spotter.programs.PlanLogging;
@@ -19,6 +21,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -117,9 +122,14 @@ class SessionLogService {
 		if (logs.existsByPlannedSessionId(plannedSessionId)) {
 			throw alreadyLogged();
 		}
+		// Before the sets may raise a max (R4): the targets are those the athlete was given.
+		var targets = planned.exercises().stream()
+			.map(exercise -> new PlannedTarget(exercise.exerciseId(),
+					Target.of(exercise, maxes.current(athleteId, exercise.exerciseId()))))
+			.toList();
 		LoggedSession log;
 		try {
-			log = logs.saveAndFlush(new LoggedSession(athleteId, planned, sets, now));
+			log = logs.saveAndFlush(new LoggedSession(athleteId, planned, sets, targets, now));
 		}
 		catch (DataIntegrityViolationException simultaneousLog) {
 			throw alreadyLogged();
@@ -190,49 +200,107 @@ class SessionLogService {
 				ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail), null);
 	}
 
-	/** A planned session as the athlete sees it: each load computed (R3), and the log if there is one. */
+	/**
+	 * A planned session as the athlete and their coach see it: each load computed from the current max
+	 * (R3), or, once logged, the target stored with the log, with what was done and how it fell short (R9).
+	 */
 	record AthleteSession(UUID id, UUID programId, int version, int week, int session, LocalDate on,
 			boolean editedByHand, Integer movedToVersion, List<SessionExercise> exercises, LogView log) {
 
 		static AthleteSession of(PlannedSessionView planned, Map<UUID, ExerciseView> library,
 				Function<UUID, Optional<BigDecimal>> maxOf, Optional<LoggedSession> log) {
-			var exercises = planned.exercises().stream()
-				.map(exercise -> SessionExercise.of(exercise, library.get(exercise.exerciseId()),
-						maxOf.apply(exercise.exerciseId())))
-				.toList();
+			var plannedExercises = planned.exercises();
+			var setsLeft = log.map(found -> setsByExercise(found.sets())).orElse(Map.of());
+			var exercises = new ArrayList<SessionExercise>();
+			for (int i = 0; i < plannedExercises.size(); i++) {
+				var exercise = plannedExercises.get(i);
+				var exerciseId = exercise.exerciseId();
+				var index = i;
+				var target = log.map(found -> found.targetAt(index, exerciseId).orElseGet(() -> Target.notRecorded(exercise)))
+					.orElseGet(() -> Target.of(exercise, maxOf.apply(exerciseId)));
+				var done = log.map(found -> take(setsLeft.getOrDefault(exerciseId, new ArrayDeque<>()), exercise.sets(),
+						plannedExercises.subList(index + 1, plannedExercises.size()).stream()
+							.noneMatch(later -> later.exerciseId().equals(exerciseId))));
+				exercises.add(SessionExercise.of(exercise, library.get(exerciseId), target, done));
+			}
 			return new AthleteSession(planned.id(), planned.programId(), planned.version(), planned.week(),
-					planned.session(), planned.on(), planned.editedByHand(), planned.movedToVersion(), exercises,
+					planned.session(), planned.on(), planned.editedByHand(), planned.movedToVersion(), List.copyOf(exercises),
 					log.map(LogView::of).orElse(null));
 		}
 
-	}
+		private static Map<UUID, Deque<LoggedSet>> setsByExercise(List<LoggedSet> sets) {
+			var byExercise = new HashMap<UUID, Deque<LoggedSet>>();
+			sets.forEach(set -> byExercise.computeIfAbsent(set.exerciseId(), id -> new ArrayDeque<>()).add(set));
+			return byExercise;
+		}
 
-	/** {@code name} and {@code type} are null once the coach has deleted the exercise. */
-	record SessionExercise(UUID exerciseId, String name, ExerciseType type, int sets, int reps, int restSeconds,
-			LoadType loadType, BigDecimal loadValue, Target target) {
-
-		static SessionExercise of(PlannedExerciseView planned, ExerciseView exercise, Optional<BigDecimal> currentMax) {
-			var load = TargetLoad.of(planned.loadType(), planned.loadValue(), currentMax, LoadIncrement.DEFAULT);
-			var found = Optional.ofNullable(exercise);
-			return new SessionExercise(planned.exerciseId(), found.map(ExerciseView::name).orElse(null),
-					found.map(ExerciseView::type).orElse(null), planned.sets(), planned.reps(), planned.restSeconds(),
-					planned.loadType(), planned.loadValue(), Target.of(load));
+		// A set names only its exercise, so an exercise planned twice takes its planned count of sets in
+		// order, and its last occurrence takes the rest.
+		private static List<LoggedSet> take(Deque<LoggedSet> left, int planned, boolean last) {
+			var taken = new ArrayList<LoggedSet>();
+			while (!left.isEmpty() && (last || taken.size() < planned)) {
+				taken.add(left.poll());
+			}
+			return taken;
 		}
 
 	}
 
-	/** The load to aim for. {@code NO_MAX}: a % of max with no max on the exercise, so no load (R3). */
+	/**
+	 * {@code name} and {@code type} are null once the coach has deleted the exercise. {@code done} is null
+	 * until the session is logged; {@code marks} is then every way the exercise fell short (R9).
+	 */
+	record SessionExercise(UUID exerciseId, String name, ExerciseType type, int sets, int reps, int restSeconds,
+			LoadType loadType, BigDecimal loadValue, Target target, List<DoneSet> done, List<Mark> marks) {
+
+		static SessionExercise of(PlannedExerciseView planned, ExerciseView exercise, Target target,
+				Optional<List<LoggedSet>> logged) {
+			var found = Optional.ofNullable(exercise);
+			var done = logged.map(sets -> sets.stream().map(set -> DoneSet.of(set, target, planned.reps())).toList());
+			var marks = done
+				.map(sets -> List.copyOf(ShortSet.ofExercise(planned.sets(), sets.stream().map(DoneSet::marks).toList())))
+				.orElse(List.<Mark>of());
+			return new SessionExercise(planned.exerciseId(), found.map(ExerciseView::name).orElse(null),
+					found.map(ExerciseView::type).orElse(null), planned.sets(), planned.reps(), planned.restSeconds(),
+					planned.loadType(), planned.loadValue(), target, done.orElse(null), marks);
+		}
+
+	}
+
+	/** One logged set of an exercise, with how it fell short of the target (R9). */
+	record DoneSet(BigDecimal kg, int reps, BigDecimal rpe, List<Mark> marks) {
+
+		static DoneSet of(LoggedSet set, Target target, int plannedReps) {
+			return new DoneSet(set.kg(), set.reps(), set.rpe(), List.copyOf(ShortSet.of(target, plannedReps, set)));
+		}
+
+	}
+
+	/**
+	 * The load to aim for. {@code NO_MAX}: a % of max with no max on the exercise, so no load (R3).
+	 * {@code NOT_RECORDED}: a % of max in a log made before targets were stored, so no load is guessed.
+	 */
 	record Target(Kind kind, BigDecimal value) {
 
 		enum Kind {
-			KG, RPE, NO_MAX
+			KG, RPE, NO_MAX, NOT_RECORDED
 		}
 
-		static Target of(TargetLoad load) {
-			return switch (load) {
+		/** The target from the athlete's current max on the exercise (R3). */
+		static Target of(PlannedExerciseView planned, Optional<BigDecimal> currentMax) {
+			return switch (TargetLoad.of(planned.loadType(), planned.loadValue(), currentMax, LoadIncrement.DEFAULT)) {
 				case TargetLoad.Kilograms kg -> new Target(Kind.KG, kg.kg());
 				case TargetLoad.Rpe rpe -> new Target(Kind.RPE, rpe.rpe());
 				case TargetLoad.CannotCompute none -> new Target(Kind.NO_MAX, null);
+			};
+		}
+
+		/** The target of an older log: a load in kg or an RPE needs no max; a % of max would need the max of that day. */
+		static Target notRecorded(PlannedExerciseView planned) {
+			return switch (planned.loadType()) {
+				case KG -> new Target(Kind.KG, planned.loadValue());
+				case RPE -> new Target(Kind.RPE, planned.loadValue());
+				case PERCENT_OF_MAX -> new Target(Kind.NOT_RECORDED, null);
 			};
 		}
 
