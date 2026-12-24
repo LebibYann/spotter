@@ -42,9 +42,11 @@ describe('SignUp', () => {
     await settle();
   }
 
+  const roleCards = () => Array.from(page.querySelectorAll('.role-choice'));
+
   async function choose(role: 'Coach' | 'Athlete'): Promise<void> {
-    const toggle = Array.from(page.querySelectorAll('mat-button-toggle')).find((t) => t.textContent?.trim() === role);
-    toggle!.querySelector('button')!.click();
+    const card = roleCards().find((c) => c.querySelector('.role-name')?.textContent?.trim() === role);
+    card!.querySelector('input')!.click();
     await settle();
   }
 
@@ -85,12 +87,34 @@ describe('SignUp', () => {
     expect(navigate).toHaveBeenCalledWith(home);
   });
 
-  it('sends nothing until a role is chosen', async () => {
-    await fillIdentity();
-    expect(submitButton().disabled).toBe(true);
+  it('offers two roles, each explaining itself, and nobody is preselected', () => {
+    expect(roleCards().map((c) => c.querySelector('.role-name')!.textContent!.trim())).toEqual(['Coach', 'Athlete']);
+    expect(roleCards()[0].textContent).toContain('I write programs.');
+    expect(roleCards()[1].textContent).toContain('I follow a plan.');
+    expect(page.querySelectorAll<HTMLInputElement>('.role-choice input:checked').length).toBe(0);
+  });
 
-    await choose('Athlete');
+  it('says what is missing when no role is chosen, and sends nothing', async () => {
+    await fillIdentity();
     expect(submitButton().disabled).toBe(false);
+
+    await submit();
+
+    expect(failure()).toBe('Choose coach or athlete to create your account.');
+    expect(page.querySelector('fieldset')!.getAttribute('aria-describedby')).toBe('role-missing');
+  });
+
+  it('stops saying so once a role is chosen, and then creates the account', async () => {
+    await fillIdentity();
+    await submit();
+    await choose('Athlete');
+
+    expect(failure()).toBeUndefined();
+
+    await submit();
+    http.expectOne('/api/v1/auth/athletes').flush({ token: fakeToken('ATHLETE') }, { status: 201, statusText: 'Created' });
+    await settle();
+    expect(navigate).toHaveBeenCalledWith('/athlete');
   });
 
   it('marks the fields the API rejects with its messages', async () => {

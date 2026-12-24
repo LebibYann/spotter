@@ -1,5 +1,15 @@
 <h1>Sign in</h1>
 
+@if (demo()) {
+  <section class="demo" aria-labelledby="demo-heading">
+    <h2 id="demo-heading">Try spotter on demo data</h2>
+    <p>One click, no password. The demo is reset regularly, so your changes do not stay.</p>
+    <app-demo-entry />
+  </section>
+
+  <h2 class="account-heading">Or sign in with your account</h2>
+}
+
 <form [formGroup]="form" (ngSubmit)="submit()">
   <mat-form-field>
     <mat-label>Email</mat-label>
@@ -23,13 +33,5 @@
 
   <button mat-flat-button type="submit" [disabled]="saving()">Sign in</button>
 </form>
-
-@if (demo()) {
-  <section class="demo" aria-label="Demo">
-    <p>Or try spotter on demo data. It is reset regularly, so your changes do not stay.</p>
-    <button mat-stroked-button type="button" [disabled]="saving()" (click)="tryAs('COACH')">Try as coach</button>
-    <button mat-stroked-button type="button" [disabled]="saving()" (click)="tryAs('ATHLETE')">Try as athlete</button>
-  </section>
-}
 
 <p class="switch">No account yet? <a routerLink="/sign-up">Sign up</a></p>

@@ -50,7 +50,7 @@ async function snap(page: Page): Promise<void> {
 async function signUp(browser: Browser, role: 'Coach' | 'Athlete', name: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await page.goto('/sign-up');
-  await page.locator('mat-button-toggle', { hasText: role }).click();
+  await page.getByRole('radio', { name: new RegExp(`^${role}`) }).check();
   await page.getByLabel('Name').fill(name);
   await page.getByLabel('Email').fill(`${name.toLowerCase().replaceAll(' ', '.')}@example.test`);
   await page.getByLabel('Password').fill(password);

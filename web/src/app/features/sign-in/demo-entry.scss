@@ -1,0 +1,79 @@
+// Two blocks, each one big target: the button is stretched over its block, so the sentence under the
+// label is part of what a click lands on.
+:host {
+  display: block;
+}
+
+.choices {
+  display: grid;
+  gap: var(--s3);
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s4);
+  border: 1px solid var(--brand);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  color: var(--ink);
+
+  &.coach {
+    background: var(--brand);
+    color: #ffffff;
+  }
+
+  &:hover {
+    box-shadow: 0 0 0 1px var(--brand);
+  }
+
+  &:has(button:focus-visible) {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  &:has(button:disabled) {
+    opacity: 0.6;
+  }
+}
+
+button {
+  all: unset;
+  font: 600 1.625rem/1.1 var(--display);
+
+  // The whole block is the target.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    cursor: pointer;
+  }
+
+  &:disabled::after {
+    cursor: default;
+  }
+}
+
+p {
+  margin: 0;
+  font: 400 0.9375rem/1.35 var(--body);
+}
+
+.choice:not(.coach) p {
+  color: var(--iron);
+}
+
+.failure {
+  margin-top: var(--s3);
+  color: var(--missed);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .choice {
+    transition: box-shadow 120ms ease-out;
+  }
+}

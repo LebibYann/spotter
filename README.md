@@ -18,9 +18,9 @@ The work now is milestone 2b, **Showable V1**: a real design, a coach side that 
 docker compose up --build
 ```
 
-Open http://localhost:4200. The page says whether the API is up. No cloud account is needed.
+Open http://localhost:4200. No cloud account is needed.
 
-To look around without signing up, open **Sign in** and choose **Try as coach** or **Try as athlete**: one click signs you in to a demo account with invented data, reset every hour.
+To look around without signing up, choose **Try as coach** or **Try as athlete** on the home page or on the sign-in page: one click signs you in to a demo account with invented data, reset every hour.
 
 ## The coached path, end to end
 

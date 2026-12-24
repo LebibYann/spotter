@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
@@ -13,8 +13,9 @@ import { homeFor } from './role-home';
 import { showFieldErrors } from './server-errors';
 
 /**
- * Creates a coach or an athlete account (D28) and signs the new user in. Nobody is preselected:
- * the role cannot be changed afterwards. The API judges every other field.
+ * Creates a coach or an athlete account (D28) and signs the new user in. Nobody is preselected: the role
+ * cannot be changed afterwards. Submitting without one says what is missing, because the role is the one
+ * thing the API cannot judge: it picks the route. The API judges every other field.
  */
 @Component({
   selector: 'app-sign-up',
@@ -22,7 +23,6 @@ import { showFieldErrors } from './server-errors';
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
-    MatButtonToggleModule,
     MatFormFieldModule,
     MatInputModule,
   ],
@@ -32,6 +32,7 @@ import { showFieldErrors } from './server-errors';
 export class SignUp {
   protected readonly saving = signal(false);
   protected readonly failure = signal<string | null>(null);
+  protected readonly roleMissing = signal(false);
 
   private readonly api = inject(AuthApi);
   private readonly session = inject(Session);
@@ -43,8 +44,15 @@ export class SignUp {
     password: '',
   });
 
+  constructor() {
+    this.form.controls.role.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.roleMissing.set(false));
+  }
+
   protected submit(): void {
     const { role, ...draft } = this.form.getRawValue();
+    this.roleMissing.set(role === null);
     if (role === null) return;
     this.saving.set(true);
     this.failure.set(null);

@@ -149,4 +149,38 @@ describe('SignIn', () => {
     expect(TestBed.inject(Session).accessToken()).toBe(token);
     expect(navigate).toHaveBeenCalledWith(home);
   });
+
+  it('puts the demo before the form, and gives each demo action a sentence about what it shows', async () => {
+    demoProbe.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+
+    const demo = page.querySelector('.demo')!;
+    const form = page.querySelector('form')!;
+    expect(demo.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(demo.textContent).toContain('Follow three athletes and see who is on track.');
+    expect(demo.textContent).toContain("Open today's session");
+  });
+
+  it('is only the form where the demo is off', async () => {
+    demoProbe.flush(null, { status: 404, statusText: 'Not Found' });
+    await settle();
+
+    expect(page.querySelector('.demo')).toBeNull();
+    expect(page.textContent).not.toContain('Try as');
+    expect(page.querySelector('form')).not.toBeNull();
+  });
+
+  it('says so when the demo sign-in fails, and lets the visitor try again', async () => {
+    demoProbe.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+
+    page.querySelector<HTMLButtonElement>('.demo button')!.click();
+    await settle();
+    http.expectOne('/api/v1/auth/demo/coach').flush(null, { status: 500, statusText: 'Server Error' });
+    await settle();
+
+    expect(failure()).toBe('You were not signed in. Try again.');
+    expect(page.querySelector<HTMLButtonElement>('.demo button')!.disabled).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
 });

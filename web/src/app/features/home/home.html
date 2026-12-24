@@ -1,8 +1,49 @@
-<h1>Home</h1>
-<p class="status" [attr.data-status]="apiStatus()">
-  @switch (apiStatus()) {
-    @case ('checking') { Checking the API… }
-    @case ('up') { The API is up. }
-    @case ('down') { The API is unreachable. }
-  }
-</p>
+<section class="intro">
+  <h1>The program in force, and everything the athlete actually did.</h1>
+  <p class="lede">
+    A coach builds the plan. The athlete logs what they really lift. Every change is a new version,
+    and the athlete always sees the one in force.
+  </p>
+
+  <div class="way-in">
+    @switch (demo()) {
+      @case (true) {
+        <app-demo-entry />
+        <p class="note">The demo runs on invented data, reset regularly. No account needed.</p>
+      }
+      @case (false) {
+        <div class="account-actions">
+          <a mat-flat-button routerLink="/sign-in">Sign in</a>
+          <a mat-stroked-button routerLink="/sign-up">Sign up</a>
+        </div>
+      }
+    }
+  </div>
+</section>
+
+<figure class="capture">
+  <img
+    src="images/coach-athlete.webp"
+    width="1600"
+    height="1076"
+    fetchpriority="high"
+    alt="The coach's page for one athlete in spotter. It lists the sessions of a four-week plan: the first three are marked Logged, today's is still to do."
+  />
+</figure>
+
+<footer>
+  <p class="status" [attr.data-status]="apiStatus()">
+    <span class="dot" aria-hidden="true"></span>
+    @switch (apiStatus()) {
+      @case ('checking') {
+        Checking the API…
+      }
+      @case ('up') {
+        The API is up.
+      }
+      @case ('down') {
+        The API is unreachable.
+      }
+    }
+  </p>
+</footer>
