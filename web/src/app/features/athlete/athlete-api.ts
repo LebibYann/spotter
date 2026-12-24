@@ -10,10 +10,13 @@ export type LoadType = 'KG' | 'PERCENT_OF_MAX' | 'RPE';
 
 /**
  * The load to aim for, computed by the API (R3). `NO_MAX`: a % of max on an exercise with no max, so
- * there is no number to show.
+ * there is no number to show. `NOT_RECORDED`: a % of max in a log made before the API stored targets.
  */
 export type Target =
-  { kind: 'KG'; value: number } | { kind: 'RPE'; value: number } | { kind: 'NO_MAX'; value: null };
+  | { kind: 'KG'; value: number }
+  | { kind: 'RPE'; value: number }
+  | { kind: 'NO_MAX'; value: null }
+  | { kind: 'NOT_RECORDED'; value: null };
 
 export interface SessionExercise {
   exerciseId: string;
