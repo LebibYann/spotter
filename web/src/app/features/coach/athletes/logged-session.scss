@@ -1,0 +1,124 @@
+:host {
+  display: block;
+}
+
+$columns: 11rem 11rem minmax(0, 1fr);
+
+.head,
+.row {
+  display: grid;
+  grid-template-columns: $columns;
+  gap: var(--s1) var(--s4);
+}
+
+.head {
+  padding: 0 0 var(--s2);
+  border-bottom: 1px solid var(--rule);
+  color: var(--iron);
+  font: var(--mat-sys-label-medium);
+}
+
+.rows,
+.sets {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--rule);
+  align-items: start;
+
+  p {
+    margin: 0;
+  }
+}
+
+.name {
+  font: 600 1.0625rem/1.4 var(--body);
+}
+
+.planned {
+  font: 600 1.0625rem/1.4 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  display: none;
+  color: var(--iron);
+  font: var(--mat-sys-label-medium);
+}
+
+.sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+
+.set {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: 2px var(--s2);
+  border: 1px solid transparent;
+  border-radius: var(--s1);
+  background: var(--done-tint);
+  color: var(--done);
+  font: 600 1rem/1.4 var(--display);
+
+  // Short: the tint and the border change, and so do the icon and the words under the sets.
+  &.short {
+    border: 1px dashed var(--short);
+    background: var(--short-tint);
+    color: var(--short-text);
+  }
+}
+
+.rpe {
+  font: 500 0.8125rem/1 var(--body);
+  color: var(--iron);
+}
+
+.shortfall {
+  margin: var(--s1) 0 0;
+  color: var(--short-text);
+  font: var(--mat-sys-label-medium);
+}
+
+.none {
+  color: var(--iron);
+}
+
+@media (max-width: 40rem) {
+  .head {
+    display: none;
+  }
+
+  .row {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: var(--s1) var(--s3);
+  }
+
+  .name {
+    grid-column: 1 / -1;
+  }
+
+  // On a phone each line names itself, since there is no column header.
+  .label {
+    display: inline;
+    grid-column: 1;
+  }
+
+  .planned,
+  .done {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    align-items: start;
+  }
+
+  .done > :not(.label) {
+    grid-column: 2;
+  }
+}

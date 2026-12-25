@@ -1,0 +1,52 @@
+<div class="head" aria-hidden="true">
+  <span>Exercise</span>
+  <span>Planned</span>
+  <span>Done</span>
+</div>
+<ul class="rows">
+  @for (row of rows(); track $index) {
+    <li class="row">
+      <p class="name">{{ row.name }}</p>
+      <p class="planned"><span class="label">Planned</span> {{ row.planned }}</p>
+      <div class="done">
+        <span class="label">Done</span>
+        @if (row.sets.length > 0) {
+          <ul class="sets">
+            @for (set of row.sets; track $index) {
+              <li class="set" [class.short]="set.short">
+                @if (set.short) {
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="14"
+                    height="14"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M12 3 1.5 21h21zm1 14h-2v-2h2zm0-4h-2V9h2z" fill="currentColor" />
+                  </svg>
+                }
+                {{ set.text }}
+                @if (set.rpe !== null) {
+                  <small class="rpe">
+                    <span aria-hidden="true">@{{ set.rpe }}</span>
+                    <span class="visually-hidden">RPE {{ set.rpe }}</span>
+                  </small>
+                }
+                @if (set.short) {
+                  <span class="visually-hidden">, short: {{ set.why }}</span>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <span class="none">No set logged</span>
+        }
+        @if (row.shortfall) {
+          <p class="shortfall">Short: {{ row.shortfall }}</p>
+        }
+      </div>
+    </li>
+  } @empty {
+    <li class="none">No exercise in this session.</li>
+  }
+</ul>

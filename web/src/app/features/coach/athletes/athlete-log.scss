@@ -1,28 +1,29 @@
+@use 'panel';
+
+:host {
+  @include panel.panel;
+}
+
 h2 {
-  margin: 1.5rem 0 0.5rem;
-  font: var(--mat-sys-title-large);
+  @include panel.panel-heading;
 }
 
 .period {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
-  margin-bottom: 0.5rem;
+  gap: var(--s2) var(--s4);
+  margin-bottom: var(--s3);
 }
 
-.list,
-.sets {
+.list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.card {
-  margin-bottom: 0.5rem;
-  padding: 0.5rem 1rem;
-  border-radius: var(--mat-sys-corner-medium);
-  background: var(--mat-sys-surface-container);
+.log {
+  margin-bottom: var(--s5);
 
   h3 {
     margin: 0;
@@ -30,35 +31,14 @@ h2 {
   }
 }
 
-.when,
-.planned {
-  color: var(--mat-sys-on-surface-variant);
+.when {
+  margin: 0 0 var(--s2);
+  color: var(--iron);
   font: var(--mat-sys-body-small);
 }
 
-.when {
-  margin: 0;
-}
-
-.exercise {
-  padding: 0.25rem 0;
-}
-
-.name {
-  margin-right: 0.5rem;
-  font: var(--mat-sys-title-small);
-}
-
-.planned {
-  margin-right: 0.5rem;
-}
-
-.current {
-  margin: 0;
-}
-
 .empty {
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--iron);
 }
 
 .failure {

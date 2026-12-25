@@ -1,3 +1,4 @@
+import { formatWeekday } from './dates';
 import { AppDatePipe } from './app-date.pipe';
 
 /** Thursday 17 December 2026, 15:00, in the browser's own zone. */
@@ -70,5 +71,12 @@ describe('AppDatePipe', () => {
     expect(pipe.transform(null)).toBe('');
     expect(pipe.transform(undefined, 'moment')).toBe('');
     expect(pipe.transform('')).toBe('');
+  });
+});
+
+describe('formatWeekday', () => {
+  it('names the weekday of a calendar day, in any year', () => {
+    expect(formatWeekday('2026-12-17')).toBe('Thu');
+    expect(formatWeekday('2025-12-17')).toBe('Wed');
   });
 });
