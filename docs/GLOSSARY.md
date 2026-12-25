@@ -30,4 +30,5 @@ One word per thing, the same in code, interface copy and commits.
 | RPE | `rpe` | Rating of perceived exertion, 1 to 10. |
 | Check-in | `CheckIn` | The athlete's weekly answers to the coach's questionnaire. |
 | Adherence | `Adherence` | Sessions done / sessions planned. |
+| Adherence status | `Status` | One planned session's outcome: done, short or missed. None for a session today or later that is not done (D47). |
 | Alert | `Alert` | Open or handled, raised by tracking for a coach. |

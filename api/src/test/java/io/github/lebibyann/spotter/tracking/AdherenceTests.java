@@ -7,10 +7,12 @@ import io.github.lebibyann.spotter.Api;
 import io.github.lebibyann.spotter.IntegrationTest;
 import io.github.lebibyann.spotter.shared.security.Role;
 import java.time.LocalDate;
+import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -119,6 +121,105 @@ class AdherenceTests {
 		assertProblem(adherence(athlete.coach(), athlete.id()), HttpStatus.NOT_FOUND);
 	}
 
+	@Test
+	void aPastSessionDoneWithoutAMarkIsDoneAndWithAMarkIsShort() {
+		var athlete = coachedAthleteWithAProgram();
+		var sessions = plan(athlete);
+
+		// Every planned set at the planned load and reps: no R9 mark.
+		log(athlete, sessions.get(0), 5);
+		// All 4 sets logged, one below the 100 kg target (R9).
+		post(athlete.client(), "/api/v1/athlete/sessions/" + sessions.get(1) + "/log",
+			Map.of("sets", List.of(set(5), set(5), set(5), Map.of("exerciseId", squat(), "kg", 95, "reps", 5, "rpe", 8))));
+
+		assertThat(statuses(athlete)).containsExactly(entry(sessions.get(0), "DONE"), entry(sessions.get(1), "SHORT"),
+			entry(sessions.get(2), null), entry(sessions.get(3), null));
+	}
+
+	@Test
+	void aSessionDoneWithFewerSetsThanPlannedIsShort() {
+		var athlete = coachedAthleteWithAProgram();
+		var sessions = plan(athlete);
+
+		// 3 of 5 is done (D36), and the missing sets are REPS_MISSING (R9).
+		log(athlete, sessions.get(0), 3);
+
+		assertThat(statuses(athlete).get(0)).isEqualTo(entry(sessions.get(0), "SHORT"));
+	}
+
+	@Test
+	void aPastSessionNotLoggedOrLoggedBelowHalfItsSetsIsMissed() {
+		var athlete = coachedAthleteWithAProgram();
+		var sessions = plan(athlete);
+
+		// 1 of 4 sets is below half.
+		log(athlete, sessions.get(1), 1);
+
+		assertThat(statuses(athlete)).containsExactly(entry(sessions.get(0), "MISSED"), entry(sessions.get(1), "MISSED"),
+			entry(sessions.get(2), null), entry(sessions.get(3), null));
+	}
+
+	@Test
+	void todaysSessionNotDoneHasNoStatusYet() {
+		var athlete = coachedAthleteWithAProgram();
+		var today = plan(athlete).get(2);
+
+		assertThat(statuses(athlete).get(2)).isEqualTo(entry(today, null));
+
+		// 2 of 5 sets is not done, and today is not past (D44).
+		log(athlete, today, 2);
+
+		assertThat(statuses(athlete).get(2)).isEqualTo(entry(today, null));
+	}
+
+	@Test
+	void aFutureSessionHasNoStatusUntilItIsDone() {
+		var athlete = coachedAthleteWithAProgram();
+		var future = plan(athlete).get(3);
+
+		assertThat(statuses(athlete).get(3)).isEqualTo(entry(future, null));
+
+		log(athlete, future, 1);
+		assertThat(statuses(athlete).get(3)).isEqualTo(entry(future, null));
+
+		correct(athlete, future, 4);
+		assertThat(statuses(athlete).get(3)).isEqualTo(entry(future, "DONE"));
+	}
+
+	@Test
+	void eachWeekCountsAsDoneExactlyItsDoneAndShortSessions() {
+		var athlete = coachedAthleteWithAProgram();
+		var sessions = plan(athlete);
+		log(athlete, sessions.get(0), 5);
+		log(athlete, sessions.get(1), 2);
+		log(athlete, sessions.get(2), 3);
+
+		var body = adherence(athlete.coach(), athlete.id()).getBody();
+		var doneByWeek = new TreeMap<Integer, Integer>();
+		body.get("sessions").forEach(session -> {
+			var status = session.get("status");
+			if (!status.isNull() && !status.asString().equals("MISSED")) {
+				doneByWeek.merge(session.get("week").asInt(), 1, Integer::sum);
+			}
+		});
+		var weeks = body.get("cycles").get(0).get("weeks");
+		assertThat(doneByWeek).containsExactly(Map.entry(1, weeks.get(0).get("done").asInt()),
+			Map.entry(2, weeks.get(1).get("done").asInt()));
+		assertThat(doneByWeek).containsExactly(Map.entry(1, 2), Map.entry(2, 1));
+	}
+
+	@Test
+	void anotherCoachGets404NeverTheStatuses() {
+		var athlete = coachedAthleteWithAProgram();
+		log(athlete, plan(athlete).get(0), 5);
+		var otherCoach = signUp("coaches", Role.COACH);
+
+		var response = adherence(otherCoach.client(), athlete.id());
+
+		assertProblem(response, HttpStatus.NOT_FOUND);
+		assertThat(response.getBody().has("sessions")).isFalse();
+	}
+
 	// Fixtures. Each test signs up its own users, so tests sharing the database never meet.
 
 	private record UserFixture(UUID id, RestClient client) {
@@ -175,6 +276,23 @@ class AdherenceTests {
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 		assertThat(response.getBody().get("cycles")).hasSize(1);
 		return response.getBody().get("cycles").get(0);
+	}
+
+	private List<Map.Entry<UUID, String>> statuses(AthleteFixture athlete) {
+		var response = adherence(athlete.coach(), athlete.id());
+		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+		var statuses = new ArrayList<Map.Entry<UUID, String>>();
+		response.getBody().get("sessions").forEach(session -> {
+			assertThat(session.get("assignmentId").asString()).isEqualTo(athlete.assignmentId().toString());
+			var status = session.get("status");
+			statuses.add(entry(UUID.fromString(session.get("plannedSessionId").asString()),
+				status.isNull() ? null : status.asString()));
+		});
+		return statuses;
+	}
+
+	private static Map.Entry<UUID, String> entry(UUID session, String status) {
+		return new AbstractMap.SimpleEntry<>(session, status);
 	}
 
 	private List<Integer> counts(JsonNode adherence) {

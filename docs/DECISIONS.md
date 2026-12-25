@@ -160,6 +160,14 @@ The cost: moving an exercise to another session is a remove, then an add. Drag a
 - **Why.** The coach's home was four links run together, the athlete reached the maxes only from the foot of the home page, and no page had an `h1`, a title or a phone layout (design review A1, A3, A4, A10).
 - **Rejected.** Reading the name from the coach profile or the athlete's subscription: it exists for one role only. Putting the name in the access token: a token cannot be changed, and a renamed account would keep its old name until it expired. Material icons from a font service: the icons are inline SVG, on the phone bar only. A static `<title>` per page from the page itself: it would repeat the app's name in every component.
 
+## Adherence status
+
+**D47. Each planned session gets an adherence status: `DONE`, `SHORT` or `MISSED`.** The coach's strip (#73) shows one cell per planned session, and the browser must not compute R5 itself, or the strip and the week's "2 of 5" could disagree. `DONE`: done under R5, with no R9 mark. `SHORT`: done under R5, with at least one R9 mark, a set's or an exercise's. `MISSED`: its date is before today (D44) and it is not done under R5, logged or not. A session today or later that is not done has no status; the page shows it as today or to come. *Approved by the project owner on #116.*
+
+- **Where.** `GET /api/v1/athletes/{athleteId}/adherence` gains `sessions`: every planned session of the plans this coach assigned, in date order, with `plannedSessionId`, `assignmentId`, `week`, `on` and `status` (null when it has none). `tracking` computes the status with the same `AdherenceRule.done` as the weekly counts, so a week's `done` is exactly its `DONE` and `SHORT` sessions.
+- **Marks.** `tracking` reads which logs carry an R9 mark from `journal` through its public `ShortSets`, which uses the same computation as the sessions view. It is a read through a public API (boundary 2), and `tracking` already depended on `journal` for its events.
+- **Rejected.** The status on `journal`'s sessions view: `journal` would need R5 from `tracking`, which already depends on `journal`, so the modules would form a cycle. A short flag carried by `SessionLogged` and `SessionCorrected`: it needs a migration, and existing logs would need R9 recomputed in SQL.
+
 ## Decided by trial at the milestone
 
 **T1. Authentication.** Settled by D24: the API issues its own JWTs.

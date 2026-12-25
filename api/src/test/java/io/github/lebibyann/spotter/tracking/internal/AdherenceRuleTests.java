@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.lebibyann.spotter.tracking.internal.AdherenceRule.CycleAdherence;
 import io.github.lebibyann.spotter.tracking.internal.AdherenceRule.Log;
 import io.github.lebibyann.spotter.tracking.internal.AdherenceRule.Session;
+import io.github.lebibyann.spotter.tracking.internal.AdherenceRule.Status;
 import io.github.lebibyann.spotter.tracking.internal.AdherenceRule.WeekAdherence;
 import java.time.LocalDate;
 import java.util.List;
@@ -113,6 +114,33 @@ class AdherenceRuleTests {
 
 	private static Session notLogged(UUID cycle, int week, LocalDate on) {
 		return new Session(cycle, week, on, Optional.empty());
+	}
+
+	@Test
+	void aDoneSessionIsShortWithAMarkAndDoneWithout() {
+		var done = new Session(CYCLE, 1, TODAY.minusDays(1), Optional.of(new Log(3, 5)));
+
+		assertThat(AdherenceRule.status(done, false, TODAY)).contains(Status.DONE);
+		assertThat(AdherenceRule.status(done, true, TODAY)).contains(Status.SHORT);
+	}
+
+	@Test
+	void aPastSessionNotDoneIsMissedEvenWhenLogged() {
+		assertThat(AdherenceRule.status(new Session(CYCLE, 1, TODAY.minusDays(1), Optional.empty()), false, TODAY))
+			.contains(Status.MISSED);
+		assertThat(AdherenceRule.status(new Session(CYCLE, 1, TODAY.minusDays(1), Optional.of(new Log(2, 5))), true,
+				TODAY))
+			.contains(Status.MISSED);
+	}
+
+	@Test
+	void todayAndLaterHaveNoStatusUntilDone() {
+		for (var on : List.of(TODAY, TODAY.plusDays(3))) {
+			assertThat(AdherenceRule.status(new Session(CYCLE, 1, on, Optional.empty()), false, TODAY)).isEmpty();
+			assertThat(AdherenceRule.status(new Session(CYCLE, 1, on, Optional.of(new Log(2, 5))), false, TODAY)).isEmpty();
+			assertThat(AdherenceRule.status(new Session(CYCLE, 1, on, Optional.of(new Log(5, 5))), false, TODAY))
+				.contains(Status.DONE);
+		}
 	}
 
 }

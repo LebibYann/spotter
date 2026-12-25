@@ -43,6 +43,30 @@ final class AdherenceRule {
 		return log.setsLogged() >= Math.ceilDiv(log.setsPlanned(), 2);
 	}
 
+	/** How one planned session went, as the coach's strip shows it. */
+	enum Status {
+		/** Done (R5) with no R9 mark. */
+		DONE,
+		/** Done (R5) with at least one R9 mark. */
+		SHORT,
+		/** Before today and not done (R5), logged or not. */
+		MISSED
+	}
+
+	/**
+	 * A session done under R5 is {@code SHORT} when its log has an R9 mark, else {@code DONE}, whatever its
+	 * date. One not done is {@code MISSED} once its date is before {@code today} (D44); today's and later
+	 * ones have no status yet.
+	 *
+	 * @param marked whether the session's log has at least one R9 mark
+	 */
+	static Optional<Status> status(Session session, boolean marked, LocalDate today) {
+		if (session.log().map(AdherenceRule::done).orElse(false)) {
+			return Optional.of(marked ? Status.SHORT : Status.DONE);
+		}
+		return session.on().isBefore(today) ? Optional.of(Status.MISSED) : Optional.empty();
+	}
+
 	/**
 	 * Each cycle with something due, in the order its first session falls, and its weeks in order. A
 	 * session counts once it is due, on or before {@code today}, or logged early. A week or a cycle with

@@ -6,6 +6,7 @@ import io.github.lebibyann.spotter.exercises.ExerciseView;
 import io.github.lebibyann.spotter.journal.Maxes;
 import io.github.lebibyann.spotter.journal.SessionCorrected;
 import io.github.lebibyann.spotter.journal.SessionLogged;
+import io.github.lebibyann.spotter.journal.ShortSets;
 import io.github.lebibyann.spotter.journal.internal.LoggedSession.PlannedTarget;
 import io.github.lebibyann.spotter.journal.internal.ShortSet.Mark;
 import io.github.lebibyann.spotter.programs.LoadIncrement;
@@ -28,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -45,7 +47,7 @@ import org.springframework.web.ErrorResponseException;
  */
 @Service
 @Transactional(readOnly = true)
-class SessionLogService {
+class SessionLogService implements ShortSets {
 
 	// Only bounds one request; a month view needs 42 days.
 	static final int MAX_DAYS = 92;
@@ -106,6 +108,21 @@ class SessionLogService {
 		return planned.stream()
 			.map(session -> AthleteSession.of(session, exercises, maxOf, Optional.ofNullable(logged.get(session.id()))))
 			.toList();
+	}
+
+	/** The same marks as {@link AthleteSession}: a log carries its own targets, so no max is read (R3, R9). */
+	@Override
+	public Set<UUID> marked(UUID athleteId, List<PlannedSessionView> planned) {
+		var byId = planned.stream().collect(Collectors.toMap(PlannedSessionView::id, Function.identity()));
+		return logs.findByAthleteIdAndPlannedSessionIdIn(athleteId, List.copyOf(byId.keySet()))
+			.stream()
+			.filter(log -> AthleteSession.of(byId.get(log.plannedSessionId()), Map.of(), exerciseId -> Optional.empty(),
+					Optional.of(log))
+				.exercises()
+				.stream()
+				.anyMatch(exercise -> !exercise.marks().isEmpty()))
+			.map(LoggedSession::plannedSessionId)
+			.collect(Collectors.toUnmodifiableSet());
 	}
 
 	/**
