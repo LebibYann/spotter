@@ -2,6 +2,9 @@ package io.github.lebibyann.spotter.tracking.internal;
 
 import io.github.lebibyann.spotter.shared.security.CurrentUser;
 import io.github.lebibyann.spotter.tracking.internal.AdherenceRule.CycleAdherence;
+import io.github.lebibyann.spotter.tracking.internal.AdherenceRule.Status;
+import io.github.lebibyann.spotter.tracking.internal.AdherenceService.SessionStatus;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,10 +22,13 @@ class AdherenceController {
 
 	@GetMapping("/api/v1/athletes/{athleteId}/adherence")
 	AthleteAdherence of(CurrentUser me, @PathVariable UUID athleteId) {
-		return new AthleteAdherence(adherence.of(me, athleteId).stream().map(CycleView::of).toList());
+		var found = adherence.of(me, athleteId);
+		return new AthleteAdherence(found.cycles().stream().map(CycleView::of).toList(),
+				found.sessions().stream().map(SessionView::of).toList());
 	}
 
-	record AthleteAdherence(List<CycleView> cycles) {
+	/** @param sessions every planned session of the coach's plans, in date order, with its status */
+	record AthleteAdherence(List<CycleView> cycles, List<SessionView> sessions) {
 	}
 
 	/** One cycle: for now, one assignment of a program. */
@@ -38,6 +44,16 @@ class AdherenceController {
 	}
 
 	record WeekView(int week, int done, int planned) {
+	}
+
+	/** {@code status} is null for a session today or later that is not done yet. */
+	record SessionView(UUID plannedSessionId, UUID assignmentId, int week, LocalDate on, Status status) {
+
+		static SessionView of(SessionStatus session) {
+			return new SessionView(session.plannedSessionId(), session.cycleId(), session.week(), session.on(),
+					session.status());
+		}
+
 	}
 
 }
