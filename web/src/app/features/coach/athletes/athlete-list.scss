@@ -28,6 +28,13 @@ h2 {
   font: var(--mat-sys-title-medium);
 }
 
+// An athlete's name is a link, so it takes the one link style (D45): the body weight, the accent
+// colour and the underline from `styles.scss`. Only the size and the room it takes are set here.
+a.name {
+  font: var(--mat-sys-body-medium);
+  font-size: 1.0625rem;
+}
+
 .date {
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-small);
