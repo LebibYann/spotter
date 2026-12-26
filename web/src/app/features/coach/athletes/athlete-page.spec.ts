@@ -11,8 +11,8 @@ import { AthleteMaxes } from './athlete-log-api';
 import { AthletePage } from './athlete-page';
 import { AthleteSession, CoachPlan } from './athlete-plan-api';
 import { Subscription } from './subscription-api';
-import { CoachSession } from './athlete-log-api';
-import { shortSession } from './test-sessions';
+import { CoachSession, MarkedExercise } from './athlete-log-api';
+import { coachSession, exercise as coachExercise, shortSession } from './test-sessions';
 
 const SQUAT: Exercise = { id: 'e1', name: 'Back Squat', type: 'WEIGHTED', shared: true };
 const BENCH: Exercise = { id: 'e2', name: 'Bench Press', type: 'WEIGHTED', shared: true };
@@ -169,6 +169,16 @@ describe('AthletePage', () => {
     await settle();
     if (!plan) return;
     // The latest 92 days, ending a week past today (the API's, not the browser's).
+    answerSessions(sessions);
+    http.expectOne('/api/v1/athletes/a2/maxes').flush(MAXES);
+    if (plan.sessions.length > 0) {
+      http.expectOne('/api/v1/athletes/a2/adherence').flush(report);
+    }
+    await settle();
+  }
+
+  /** The page reads the sessions again, for their kilograms, each time the plan is read again. */
+  function answerSessions(sessions: CoachSession[] = []): void {
     http
       .expectOne(
         (r) =>
@@ -177,11 +187,6 @@ describe('AthletePage', () => {
           r.params.get('to') === '2026-12-24',
       )
       .flush({ sessions });
-    http.expectOne('/api/v1/athletes/a2/maxes').flush(MAXES);
-    if (plan.sessions.length > 0) {
-      http.expectOne('/api/v1/athletes/a2/adherence').flush(report);
-    }
-    await settle();
   }
 
   function answerPlan(plan: CoachPlan | null): void {
@@ -271,10 +276,80 @@ describe('AthletePage', () => {
         'Sat 19 Dec',
         'Tue 22 Dec',
       ]);
-      expect(text(items[1].querySelector('.what'))).toBe(
-        'Back Squat 5×5 80% Edited by hand Version 1',
-      );
-      expect(text(items[0].querySelector('.what'))).toBe('Back Squat 5×5 80%');
+      expect(text(items[1].querySelector('.what'))).toBe('Back Squat 5×5 Edited by hand Version 1');
+    });
+
+    it('never shows a % of max for a session to come: with no load from the API, the line has none', async () => {
+      await open({ sessions: SESSIONS });
+
+      expect(section('Coming up').textContent).not.toContain('%');
+    });
+
+    describe('what is coming, in the API’s targets', () => {
+      const exercise = (name: string, id: string, extra: Partial<MarkedExercise>) => ({
+        ...coachExercise({ exerciseId: id, name, sets: 3, reps: 8 }),
+        ...extra,
+      });
+      const TO_COME = [
+        coachSession(
+          'x4',
+          '2026-12-17',
+          [
+            exercise('Back Squat', 'e1', { target: { kind: 'KG', value: 112.5 } }),
+            exercise('Overhead Press', 'e2', {
+              loadValue: 70,
+              target: { kind: 'NO_MAX', value: null },
+            }),
+            exercise('Barbell Row', 'e3', {
+              loadType: 'RPE',
+              loadValue: 8,
+              target: { kind: 'RPE', value: 8 },
+            }),
+          ],
+          false,
+        ),
+      ];
+
+      it('shows the kilograms the API computed, an RPE as RPE, and says when there is no max', async () => {
+        await open({ sessions: [...SESSIONS, ...TO_COME] });
+
+        const today = page.querySelector('.coming-item')!;
+        expect(Array.from(today.querySelectorAll('.line'), (line) => text(line))).toEqual([
+          'Back Squat 3×8 · 112.5 kg',
+          'Overhead Press 3×8 · 70 % of max, no max yet',
+          'Barbell Row 3×8 · RPE 8',
+        ]);
+        expect(today.querySelectorAll('.line.no-max')).toHaveLength(1);
+        expect(text(today.querySelector('.no-max'))).toContain('no max yet');
+      });
+
+      it('says "no max yet" as the last session does, in the same words', async () => {
+        await open({ sessions: [...SESSIONS, ...TO_COME] });
+
+        expect(section('Coming up').textContent).toContain(
+          'Overhead Press 3×8 · 70 % of max, no max yet',
+        );
+        expect(page.textContent).not.toContain('NaN');
+      });
+
+      it('reads the sessions again after an edit, so the kilograms follow the new load', async () => {
+        await open({ sessions: [...SESSIONS, ...TO_COME] });
+        button('Edit next session').click();
+        await settle();
+        button('Save session').click();
+        await settle();
+        http
+          .expectOne({ method: 'PUT', url: '/api/v1/athletes/a2/plan/sessions/x4' })
+          .flush(session('x4', TODAY, 2, { editedByHand: true }));
+        await settle();
+        answerPlan(PLAN);
+        const moved = structuredClone(TO_COME);
+        moved[0].exercises[0].target = { kind: 'KG', value: 120 };
+        answerSessions([...SESSIONS, ...moved]);
+        await settle();
+
+        expect(text(page.querySelector('.coming-item .line'))).toBe('Back Squat 3×8 · 120 kg');
+      });
     });
 
     it('keeps the earlier logged sessions behind a button, and reads them only then', async () => {
@@ -431,6 +506,7 @@ describe('AthletePage', () => {
         sessions: PLAN.sessions.map((s) => (s.id === 'x4' ? { ...s, editedByHand: true } : s)),
         outdatedEdits: ['x5'],
       });
+      answerSessions();
       await settle();
 
       expect(page.querySelector('app-session-form')).toBeNull();
@@ -489,6 +565,7 @@ describe('AthletePage', () => {
         sessions: PLAN.sessions.map((s) => (s.id === 'x6' ? { ...s, logged: true } : s)),
         outdatedEdits: [],
       });
+      answerSessions();
       await settle();
 
       expect(flags('2026-12-22')).toEqual(['Logged']);
@@ -510,6 +587,7 @@ describe('AthletePage', () => {
         ),
         outdatedEdits: [],
       });
+      answerSessions();
       await settle();
 
       expect(flags('2026-12-19')).toEqual([]);

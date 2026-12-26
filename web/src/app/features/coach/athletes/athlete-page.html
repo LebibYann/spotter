@@ -118,7 +118,10 @@
                   {{ session.on === today.value() ? 'Today' : (session.on | appDate) }}
                 </span>
                 <span class="what">
-                  {{ summary(session) }}
+                  @for (line of summary(session); track $index) {
+                    <span class="line" [class.no-max]="line.noMax">{{ line.text }}</span>
+                    &ngsp;
+                  }
                   @if (session.editedByHand) {
                     &ngsp;<span class="tag">Edited by hand</span>
                   }

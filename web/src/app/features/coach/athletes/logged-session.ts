@@ -20,32 +20,38 @@ function isBodyweight(type: ExerciseType | null): boolean {
   return type === 'BODYWEIGHT';
 }
 
-/** "112.5 kg", or "BW" and "BW + 10 kg" for a bodyweight exercise. */
+/** "112.5 kg", or "BW" and "BW + 10 kg" for a bodyweight exercise. A no-break space keeps a figure with its unit. */
 function kilograms(type: ExerciseType | null, kg: number): string {
-  if (!isBodyweight(type)) return `${kg} kg`;
-  return kg > NO_ADDED_LOAD_KG ? `BW + ${kg} kg` : 'BW';
+  const load = `${kg}\u00a0kg`;
+  if (!isBodyweight(type)) return load;
+  return kg > NO_ADDED_LOAD_KG ? `BW + ${load}` : 'BW';
 }
 
-/** What was planned: sets, reps and the load the API computed. It never shows a number the API did not give. */
-export function plannedText(exercise: MarkedExercise): string {
+/**
+ * The load to aim for, in the words the page uses everywhere: the kilograms the API computed, an RPE, or
+ * why there is no number. It never shows a number the API did not give (R3).
+ */
+export function loadText(exercise: MarkedExercise): string {
   const { target, loadValue, type } = exercise;
-  const load = (() => {
-    switch (target.kind) {
-      case 'KG':
-        return kilograms(type, target.value);
-      case 'RPE':
-        return `RPE ${target.value}`;
-      case 'NO_MAX':
-        return `${loadValue} % of max, no max yet`;
-      case 'NOT_RECORDED':
-        return `${loadValue} % of max, target not recorded`;
-      default: {
-        const _exhaustive: never = target;
-        return _exhaustive;
-      }
+  switch (target.kind) {
+    case 'KG':
+      return kilograms(type, target.value);
+    case 'RPE':
+      return `RPE ${target.value}`;
+    case 'NO_MAX':
+      return `${loadValue} % of max, no max yet`;
+    case 'NOT_RECORDED':
+      return `${loadValue} % of max, target not recorded`;
+    default: {
+      const _exhaustive: never = target;
+      return _exhaustive;
     }
-  })();
-  return `${exercise.sets} × ${exercise.reps} · ${load}`;
+  }
+}
+
+/** What was planned: sets, reps and the load. */
+export function plannedText(exercise: MarkedExercise): string {
+  return `${exercise.sets} × ${exercise.reps} · ${loadText(exercise)}`;
 }
 
 /** One logged set as the coach reads it: "112.5 kg × 5", or "BW × 8" for a bodyweight set with no load. */

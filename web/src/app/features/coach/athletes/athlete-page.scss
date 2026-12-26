@@ -93,6 +93,16 @@
   color: var(--iron);
 }
 
+// One exercise a line, so each session reads the same whatever its loads say.
+.line {
+  display: block;
+
+  // No max yet: there is no number to give, and the coach has something to do.
+  &.no-max {
+    color: var(--short-text);
+  }
+}
+
 .tag {
   margin-left: var(--s2);
   padding: 1px var(--s2);

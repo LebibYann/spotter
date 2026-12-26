@@ -19,7 +19,8 @@ import { AthleteMaxes } from './athlete-maxes';
 import { AthletePlanApi, AthleteSession } from './athlete-plan-api';
 import { EndSubscriptionDialog } from './end-subscription-dialog';
 import { groupBy } from './group-by';
-import { LoggedSession } from './logged-session';
+import { LoggedSession, loadText } from './logged-session';
+import { exerciseName as sessionExerciseName } from '../../athlete/session-view';
 import { SessionForm } from './session-form';
 import { SubscriptionApi } from './subscription-api';
 
@@ -100,14 +101,24 @@ export class AthletePage {
     () => new Map((this.library.value() ?? []).map((exercise) => [exercise.id, exercise.name])),
   );
 
-  /** The latest 92 days, for the last logged session. Older ones wait behind "All logged sessions". */
-  protected readonly recent = rxResource({
-    params: () => (this.plan.hasValue() && this.today.hasValue() ? this.today.value() : undefined),
-    stream: ({ params: today }) => {
-      const to = shift(today, DAYS_AHEAD);
-      return this.logApi.sessions(this.id, shift(to, 1 - WINDOW_DAYS), to);
-    },
+  /**
+   * 92 days ending a week past today, or at the last session in "Coming up" if that is later. They hold the
+   * last logged session and the kilograms of the sessions to come, which only the API works out (R3).
+   * Older logs wait behind "All logged sessions".
+   */
+  private readonly windowEnd = computed(() => {
+    if (!this.plan.hasValue() || !this.today.hasValue()) return undefined;
+    const ahead = shift(this.today.value(), DAYS_AHEAD);
+    const last = this.coming().at(-1)?.on;
+    return last !== undefined && last > ahead ? last : ahead;
   });
+  protected readonly recent = rxResource({
+    params: () => this.windowEnd(),
+    stream: ({ params: to }) => this.logApi.sessions(this.id, shift(to, 1 - WINDOW_DAYS), to),
+  });
+  private readonly detailed = computed(
+    () => new Map((this.recent.hasValue() ? this.recent.value() : []).map((s) => [s.id, s])),
+  );
   protected readonly lastSession = computed(() => {
     if (!this.recent.hasValue()) return undefined;
     return [...this.recent.value()].reverse().find((session) => session.log !== null);
@@ -217,14 +228,23 @@ export class AthletePage {
       : `${exercise.loadValue} ${LOAD_TYPE_LABELS[exercise.loadType]}`;
   }
 
-  /** "Back Squat 3×8 67.5%, Bench Press 3×8": a session in one line. */
-  protected summary(session: AthleteSession): string {
-    return session.exercises
-      .map((exercise) => {
-        const load = exercise.loadType === 'PERCENT_OF_MAX' ? ` ${exercise.loadValue}%` : '';
-        return `${this.exerciseName(exercise)} ${exercise.sets}×${exercise.reps}${load}`;
-      })
-      .join(', ');
+  /**
+   * A session to come in a line per exercise: "Back Squat 3×8 · 112.5 kg". The load is the target the API
+   * computed from the current max (R3): kilograms, an RPE, or no max yet. Until the API has answered, or if
+   * it does not, the line has no load, and never a % of max the coach would have to work out.
+   */
+  protected summary(session: AthleteSession): { text: string; noMax: boolean }[] {
+    const found = this.detailed().get(session.id);
+    if (found) {
+      return found.exercises.map((exercise) => ({
+        text: `${sessionExerciseName(exercise)} ${exercise.sets}×${exercise.reps} · ${loadText(exercise)}`,
+        noMax: exercise.target.kind === 'NO_MAX',
+      }));
+    }
+    return session.exercises.map((exercise) => ({
+      text: `${this.exerciseName(exercise)} ${exercise.sets}×${exercise.reps}`,
+      noMax: false,
+    }));
   }
 
   /** A version is named only where it differs from the newest one the athlete's plan follows. */
@@ -260,21 +280,27 @@ export class AthletePage {
 
   protected edited(): void {
     this.editing.set(null);
-    this.plan.reload();
+    this.reload();
   }
 
   /** The athlete logged the session meanwhile: read the plan again so the page says so. */
   protected loggedMeanwhile(): void {
+    this.reload();
+  }
+
+  /** The plan, and the kilograms that follow from it. */
+  private reload(): void {
     this.plan.reload();
+    this.recent.reload();
   }
 
   protected dropEdit(session: AthleteSession): void {
     this.failure.set(null);
     this.plans.dropEdit(this.id, session.id).subscribe({
-      next: () => this.plan.reload(),
+      next: () => this.reload(),
       error: (error: unknown) => {
         this.failure.set(problemDetail(error, 'The edit was not dropped. Try again.'));
-        this.plan.reload();
+        this.reload();
       },
     });
   }
