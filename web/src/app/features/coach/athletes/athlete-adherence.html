@@ -1,31 +1,104 @@
-<section aria-label="Weekly adherence">
-  <h2>Weekly adherence</h2>
-  @if (cycles.error()) {
-    <p class="failure" role="alert">The adherence did not load. Reload the page to try again.</p>
-  } @else if (cycles.hasValue()) {
-    <ul class="cycles">
-      @for (cycle of cycles.value(); track cycle.assignmentId) {
-        @let name = cycleNames().get(cycle.assignmentId);
-        <li class="cycle">
-          <h3>
-            @if (name) {
-              {{ name.program }}, from {{ name.from | appDate }}
-            } @else {
-              Program
-            }
-          </h3>
-          <p class="total">Sessions done: {{ cycle.done }} of {{ cycle.planned }}</p>
-          <ul class="weeks">
-            @for (week of cycle.weeks; track week.week) {
-              <li>Week {{ week.week }}: {{ week.done }} of {{ week.planned }} done</li>
-            }
-          </ul>
-        </li>
-      } @empty {
-        <li class="empty">Nothing to count yet. A session counts once it is due or logged.</li>
-      }
-    </ul>
-  } @else {
-    <p class="empty">Loading the adherence…</p>
+<h2>Adherence</h2>
+@if (report.error()) {
+  <p class="failure" role="alert">The adherence did not load. Reload the page to try again.</p>
+} @else if (report.hasValue()) {
+  @for (block of blocks(); track block.assignmentId) {
+    <section class="block" [attr.aria-label]="block.name?.program ?? 'Program'">
+      <h3>
+        @if (block.name; as name) {
+          {{ name.program }}, from {{ name.from | appDate }}
+        } @else {
+          Program
+        }
+      </h3>
+      <p class="headline">
+        @if (block.counts; as counts) {
+          <span class="of">
+            <strong class="big">{{ counts.done }}</strong> of {{ counts.planned }} sessions done so
+            far.
+          </span>
+        } @else {
+          <span class="of">Nothing is due yet.</span>
+        }
+        @if (block.missed.length > 0) {
+          &ngsp;<span class="of missed-days">Not logged: {{ block.missed.join(', ') }}.</span>
+        }
+      </p>
+      <ul class="strip">
+        @for (week of block.weeks; track week.week) {
+          <li class="week">
+            <p class="week-head">
+              <span>Week {{ week.week }}</span>
+              @if (week.counts; as counts) {
+                &ngsp;<span class="week-count">{{ counts.done }}/{{ counts.planned }}</span>
+              }
+            </p>
+            <ul class="cells">
+              @for (cell of week.cells; track cell.id) {
+                <li
+                  class="cell"
+                  [attr.data-kind]="cell.kind"
+                  [class.edited]="cell.edited"
+                  [attr.title]="describe(cell)"
+                >
+                  <span class="day">{{ cell.weekday }}</span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    @switch (cell.kind) {
+                      @case ('done') {
+                        <path
+                          d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
+                          fill="currentColor"
+                        />
+                      }
+                      @case ('short') {
+                        <path d="M12 3 1.5 21h21zm1 14h-2v-2h2zm0-4h-2V9h2z" fill="currentColor" />
+                      }
+                      @case ('missed') {
+                        <path
+                          d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                          fill="currentColor"
+                        />
+                      }
+                      @case ('today') {
+                        <circle cx="12" cy="12" r="5" fill="currentColor" />
+                      }
+                      @case ('upcoming') {
+                        <circle
+                          cx="12"
+                          cy="12"
+                          r="5"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        />
+                      }
+                    }
+                  </svg>
+                  <span class="visually-hidden">{{ describe(cell) }}</span>
+                </li>
+              }
+            </ul>
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <p class="empty">No session planned yet. Assign a program from the athletes page.</p>
   }
-</section>
+  @if (blocks().length > 0) {
+    <ul class="legend" aria-label="Legend">
+      @for (kind of legend; track kind) {
+        <li><span class="swatch" [attr.data-kind]="kind"></span>{{ labels[kind] }}</li>
+      }
+      <li><span class="swatch edited"></span>Edited by hand</li>
+    </ul>
+  }
+} @else {
+  <p class="empty">Loading the adherence…</p>
+}

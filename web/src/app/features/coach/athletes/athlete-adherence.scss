@@ -1,39 +1,171 @@
-h2 {
-  margin: 1.5rem 0 0.5rem;
-  font: var(--mat-sys-title-large);
+@use 'panel';
+
+:host {
+  @include panel.panel;
 }
 
-.cycles,
-.weeks {
+h2 {
+  @include panel.panel-heading;
+}
+
+h3 {
+  margin: 0 0 var(--s2);
+  font: var(--mat-sys-title-medium);
+}
+
+.block + .block {
+  margin-top: var(--s5);
+}
+
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s3);
+  margin: 0 0 var(--s4);
+}
+
+.big {
+  margin-right: var(--s1);
+  font: 700 3.5rem/0.9 var(--display);
+  color: var(--ink);
+}
+
+.of {
+  color: var(--iron);
+}
+
+.strip,
+.cells,
+.legend {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.cycle {
-  margin-bottom: 0.5rem;
-  padding: 0.5rem 1rem;
-  border-radius: var(--mat-sys-corner-medium);
-  background: var(--mat-sys-surface-container);
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4) var(--s3);
+}
 
-  h3 {
-    margin: 0;
-    font: var(--mat-sys-title-medium);
+.week {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.week-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 var(--s1);
+  color: var(--iron);
+  font: 600 0.8125rem/1.2 var(--display);
+}
+
+.cells {
+  display: flex;
+  gap: var(--s1);
+}
+
+// A cell is a status in four ways: the fill, the icon, the day and the words a screen reader hears.
+// A missed day is hatched and a short one has a dashed border, so a greyscale print still tells them apart.
+.cell,
+.swatch {
+  --fill: var(--planned);
+  --on-fill: var(--ink);
+  background: var(--fill);
+  color: var(--on-fill);
+
+  &[data-kind='done'] {
+    --fill: var(--done);
+    --on-fill: #fff;
+  }
+
+  &[data-kind='short'] {
+    --fill: var(--short-tint);
+    --on-fill: var(--short-text);
+    border: 2px dashed var(--short);
+  }
+
+  &[data-kind='missed'] {
+    --on-fill: #fff;
+    background: repeating-linear-gradient(135deg, var(--missed) 0 6px, #c94641 6px 12px);
+  }
+
+  &[data-kind='today'] {
+    --fill: var(--surface);
+    --on-fill: var(--ink);
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
   }
 }
 
-.total {
-  margin: 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
+.cell {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s1);
+  min-width: 2.75rem;
+  min-height: 3.25rem;
+  padding: var(--s1) 6px;
+  border-radius: var(--s1);
+  font: 600 0.8125rem/1.1 var(--display);
+
+  // The mark for a session the coach edited: a ring, which is a shape and not a colour.
+  &.edited::after {
+    content: '';
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 2px var(--brand);
+  }
 }
 
-.weeks li {
-  padding: 0.25rem 0;
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  margin-top: var(--s4);
+  color: var(--iron);
+  font: var(--mat-sys-body-small);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+  }
+}
+
+.swatch {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 3px;
+
+  &[data-kind='short'] {
+    border-width: 1.5px;
+  }
+
+  &.edited {
+    background: #fff;
+    box-shadow: 0 0 0 2px var(--brand);
+    border-radius: 50%;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin: 0 2px;
+  }
 }
 
 .empty {
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--iron);
 }
 
 .failure {

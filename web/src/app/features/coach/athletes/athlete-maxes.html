@@ -1,0 +1,33 @@
+<h2>Maxes</h2>
+@if (maxes.error()) {
+  <p class="failure" role="alert">The maxes did not load. Reload the page to try again.</p>
+} @else if (maxes.hasValue()) {
+  <ul class="list">
+    @for (item of currentMaxes(); track item.max.exerciseId) {
+      <li class="max">
+        <span class="name">{{ item.name }}</span>
+        &ngsp;<span class="kg">{{ item.max.kg }} <small>kg</small></span> &ngsp;<span
+          class="source"
+        >
+          {{ sourceLabels[item.max.source] }}, {{ item.max.on | appDate }}
+        </span>
+        @if (item.history.length > 1) {
+          <details class="history">
+            <summary>History</summary>
+            <ol>
+              @for (entry of item.history; track $index) {
+                <li>
+                  {{ entry.on | appDate }}, {{ entry.kg }} kg, {{ sourceLabels[entry.source] }}
+                </li>
+              }
+            </ol>
+          </details>
+        }
+      </li>
+    } @empty {
+      <li class="empty">No max recorded yet.</li>
+    }
+  </ul>
+} @else {
+  <p class="empty">Loading the maxes…</p>
+}

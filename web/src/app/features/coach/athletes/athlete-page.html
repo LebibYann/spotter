@@ -8,102 +8,253 @@
   <p class="failure" role="alert">The athlete did not load. Reload the page to try again.</p>
 } @else if (plan.hasValue()) {
   <header class="head">
-    <h1>{{ athlete()?.athleteName ?? 'Athlete' }}</h1>
+    <div>
+      <h1>{{ athlete()?.athleteName ?? 'Athlete' }}</h1>
+      <p class="meta">
+        @if (overview(); as place) {
+          {{ place.program }}, version {{ place.version }}, week {{ place.week }} of
+          {{ place.weeks }}.
+        } @else if (today.hasValue()) {
+          No program assigned yet.
+        }
+        @if (athlete()?.startedAt; as since) {
+          Coached since {{ since | appDate }}.
+        }
+      </p>
+    </div>
     @if (athlete()) {
-      <button mat-stroked-button type="button" [disabled]="ending()" (click)="confirmEnd()">
-        End subscription
-      </button>
+      <div class="actions">
+        <button
+          mat-stroked-button
+          type="button"
+          [matMenuTriggerFor]="more"
+          [disabled]="ending()"
+          aria-label="More actions"
+        >
+          More
+        </button>
+        <mat-menu #more="matMenu" xPosition="before">
+          <button mat-menu-item type="button" (click)="confirmEnd()">End subscription</button>
+        </mat-menu>
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="coming().length === 0 || library.hasValue() === false"
+          (click)="editNext()"
+        >
+          Edit next session
+        </button>
+      </div>
     }
   </header>
 
   @if (failure(); as message) {
     <p class="failure" role="alert">{{ message }}</p>
   }
+  @if (library.error()) {
+    <p class="failure" role="alert">
+      The exercise library did not load. Reload the page to see exercise names and to edit.
+    </p>
+  }
 
-  <section aria-label="Plan">
-    <h2>Plan</h2>
-    @if (library.error()) {
-      <p class="failure" role="alert">
-        The exercise library did not load. Reload the page to see exercise names and to edit.
-      </p>
-    }
-    <ul class="sessions">
-      @for (session of plan.value().sessions; track session.id) {
-        <li class="session" [attr.aria-label]="'Session of ' + session.on">
-          <header class="session-head">
-            <h3>{{ session.on | appDate }}</h3>
-            <span class="where">
-              {{ programName(session) }}, version {{ session.version }}, week {{ session.week }},
-              session {{ session.session }}
-            </span>
-            <span class="flags">
-              @if (session.logged) {
-                <app-status-chip status="done" label="Logged" />
-              }
-              @if (session.editedByHand) {
-                <span class="flag edited">Edited by hand</span>
-              }
-              @if (outdated().has(session.id)) {
-                <span class="flag outdated">Edited before the latest version</span>
-              }
-            </span>
-          </header>
+  <div class="grid">
+    <div class="main">
+      @if (today.error()) {
+        <p class="failure" role="alert">Today’s date did not load. Reload the page to try again.</p>
+      } @else if (!today.hasValue()) {
+        <p class="empty">Loading the athlete…</p>
+      } @else if (sessions().length === 0) {
+        <section class="panel" aria-label="Plan">
+          <h2>No program assigned yet</h2>
+          <p class="empty">Assign a program from the athletes page to start their plan.</p>
+        </section>
+      } @else {
+        <app-athlete-adherence
+          [athleteId]="id"
+          [today]="today.value()"
+          [cycleNames]="cycleNames()"
+          [edited]="editedByHand()"
+        />
 
-          @if (editing() === session.id) {
-            <app-session-form
-              [athleteId]="id"
-              [session]="session"
-              [library]="library.value() ?? []"
-              (saved)="edited()"
-              (cancelled)="editing.set(null)"
-              (logged)="loggedMeanwhile()"
-            />
+        <section class="panel" aria-labelledby="last-session">
+          <h2 id="last-session">
+            Last session
+            @if (lastSession(); as last) {
+              <small>
+                {{ last.on | appDate }}, logged {{ last.log?.loggedAt | appDate: 'moment' }}
+              </small>
+            }
+          </h2>
+          @if (recent.error()) {
+            <p class="failure" role="alert">
+              The last session did not load. Reload the page to try again.
+            </p>
+          } @else if (recent.hasValue()) {
+            @if (lastSession(); as last) {
+              <app-logged-session [session]="last" />
+              <button
+                mat-button
+                type="button"
+                class="more-log"
+                [attr.aria-expanded]="showLog()"
+                (click)="showLog.set(!showLog())"
+              >
+                {{ showLog() ? 'Hide logged sessions' : 'All logged sessions' }}
+              </button>
+            } @else {
+              <p class="empty">Nothing logged yet. The first log shows here, beside the plan.</p>
+            }
           } @else {
-            <ul class="exercises">
-              @for (exercise of session.exercises; track $index) {
-                <li>
-                  <span class="exercise">{{ exerciseName(exercise) }}</span>
-                  {{ exercise.sets }} × {{ exercise.reps }}, rest {{ exercise.restSeconds }} s,
-                  {{ load(exercise) }}
-                </li>
-              } @empty {
-                <li class="empty">No exercise planned.</li>
-              }
-            </ul>
-            @if (!session.logged) {
-              <div class="actions">
-                <button
-                  mat-button
-                  type="button"
-                  [attr.aria-label]="'Edit session of ' + session.on"
-                  [disabled]="library.hasValue() === false"
-                  (click)="editing.set(session.id)"
-                >
-                  Edit session
-                </button>
-                @if (session.editedByHand) {
+            <p class="empty">Loading the last session…</p>
+          }
+        </section>
+
+        <section class="panel" id="coming-up" aria-labelledby="coming-heading">
+          <h2 id="coming-heading">Coming up</h2>
+          <ul class="coming">
+            @for (session of coming(); track session.id) {
+              <li class="coming-item" [attr.aria-label]="'Coming up on ' + session.on">
+                <span class="when">
+                  {{ session.on === today.value() ? 'Today' : (session.on | appDate) }}
+                </span>
+                <span class="what">
+                  @for (line of summary(session); track $index) {
+                    <span class="line" [class.no-max]="line.noMax">{{ line.text }}</span>
+                    &ngsp;
+                  }
+                  @if (session.editedByHand) {
+                    &ngsp;<span class="tag">Edited by hand</span>
+                  }
+                  @if (versionNote(session); as note) {
+                    &ngsp;<span class="tag">{{ note }}</span>
+                  }
+                </span>
+                @if (!isEditing('coming', session)) {
                   <button
                     mat-button
                     type="button"
-                    [attr.aria-label]="'Follow the program again on ' + session.on"
-                    (click)="dropEdit(session)"
+                    [attr.aria-label]="'Edit upcoming session of ' + session.on"
+                    [disabled]="library.hasValue() === false"
+                    (click)="edit(session, 'coming')"
                   >
-                    Follow the program again
+                    Edit
                   </button>
                 }
-              </div>
+                @if (isEditing('coming', session)) {
+                  <div class="form-row">
+                    <ng-container
+                      [ngTemplateOutlet]="form"
+                      [ngTemplateOutletContext]="{ $implicit: session }"
+                    />
+                  </div>
+                }
+              </li>
+            } @empty {
+              <li class="empty">No session to come. Assign a program or a new version.</li>
             }
+          </ul>
+        </section>
+
+        <details class="panel plan">
+          <summary>
+            <h2>
+              Full plan <small>{{ sessions().length }} sessions</small>
+            </h2>
+          </summary>
+          @for (group of weeks(); track group.key) {
+            <section class="week" [attr.aria-label]="group.heading">
+              <h3>
+                {{ group.heading }}
+                <small>{{ group.from | appDate }} to {{ group.to | appDate }}</small>
+              </h3>
+              <ul class="sessions">
+                @for (session of group.sessions; track session.id) {
+                  <li class="session" [attr.aria-label]="'Session of ' + session.on">
+                    <header class="session-head">
+                      <h4>{{ session.on | appDate }}</h4>
+                      <span class="where">{{ where(session) }}</span>
+                      <span class="flags">
+                        @if (session.logged) {
+                          <app-status-chip status="done" label="Logged" />
+                        }
+                        @if (session.editedByHand) {
+                          <span class="flag edited">Edited by hand</span>
+                        }
+                        @if (outdated().has(session.id)) {
+                          <span class="flag outdated">Edited before the latest version</span>
+                        }
+                      </span>
+                    </header>
+
+                    @if (isEditing('plan', session)) {
+                      <ng-container
+                        [ngTemplateOutlet]="form"
+                        [ngTemplateOutletContext]="{ $implicit: session }"
+                      />
+                    } @else {
+                      <ul class="exercises">
+                        @for (exercise of session.exercises; track $index) {
+                          <li>
+                            <span class="exercise">{{ exerciseName(exercise) }}</span>
+                            {{ exercise.sets }} × {{ exercise.reps }}, rest
+                            {{ exercise.restSeconds }} s, {{ load(exercise) }}
+                          </li>
+                        } @empty {
+                          <li class="empty">No exercise planned.</li>
+                        }
+                      </ul>
+                      @if (!session.logged) {
+                        <div class="actions-row">
+                          <button
+                            mat-button
+                            type="button"
+                            [attr.aria-label]="'Edit session of ' + session.on"
+                            [disabled]="library.hasValue() === false"
+                            (click)="edit(session, 'plan')"
+                          >
+                            Edit session
+                          </button>
+                          @if (session.editedByHand) {
+                            <button
+                              mat-button
+                              type="button"
+                              [attr.aria-label]="'Follow the program again on ' + session.on"
+                              (click)="dropEdit(session)"
+                            >
+                              Follow the program again
+                            </button>
+                          }
+                        </div>
+                      }
+                    }
+                  </li>
+                }
+              </ul>
+            </section>
           }
-        </li>
-      } @empty {
-        <li class="empty">No session planned. Assign a program from the athletes page.</li>
+        </details>
+
+        @if (showLog()) {
+          <app-athlete-log [athleteId]="id" />
+        }
       }
-    </ul>
-  </section>
+    </div>
 
-  <app-athlete-adherence [athleteId]="id" [cycleNames]="cycleNames()" />
+    <aside class="side">
+      <app-athlete-maxes [athleteId]="id" [exerciseNames]="exerciseNames()" />
+    </aside>
+  </div>
 
-  <app-athlete-log [athleteId]="id" [exerciseNames]="exerciseNames()" />
+  <ng-template #form let-session>
+    <app-session-form
+      [athleteId]="id"
+      [session]="session"
+      [library]="library.value() ?? []"
+      (saved)="edited()"
+      (cancelled)="editing.set(null)"
+      (logged)="loggedMeanwhile()"
+    />
+  </ng-template>
 } @else {
   <p class="empty">Loading the athlete…</p>
 }

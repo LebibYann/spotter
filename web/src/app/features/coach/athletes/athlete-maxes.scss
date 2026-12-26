@@ -1,0 +1,64 @@
+@use 'panel';
+
+:host {
+  @include panel.panel;
+}
+
+h2 {
+  @include panel.panel-heading;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.max {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--rule);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.kg {
+  font: 700 1.5rem/1.2 var(--display);
+
+  small {
+    color: var(--iron);
+    font: 500 0.875rem var(--display);
+  }
+}
+
+.source,
+.history {
+  grid-column: 1 / -1;
+  color: var(--iron);
+  font: var(--mat-sys-body-small);
+}
+
+.history {
+
+  summary {
+    padding-block: 0.85rem;
+    cursor: pointer;
+  }
+
+  ol {
+    margin: var(--s1) 0 0;
+    padding-left: var(--s5);
+  }
+}
+
+.empty {
+  color: var(--iron);
+}
+
+.failure {
+  color: var(--mat-sys-error);
+}

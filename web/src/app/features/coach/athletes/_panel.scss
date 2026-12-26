@@ -1,0 +1,21 @@
+// The card the athlete page's sections sit on: a white surface with a hairline.
+@mixin panel {
+  display: block;
+  padding: var(--s5);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-m);
+  background: var(--surface);
+
+  @media (max-width: 56rem) {
+    padding: var(--s4);
+  }
+}
+
+@mixin panel-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s3);
+  margin: 0 0 var(--s4);
+  font: var(--mat-sys-headline-small);
+}

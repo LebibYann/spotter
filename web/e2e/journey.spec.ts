@@ -87,6 +87,14 @@ function plannedSession(page: Page, on: string): Locator {
   return page.getByRole('listitem', { name: `Session of ${on}` });
 }
 
+/** The full plan is the last panel of the athlete's page and starts closed. */
+async function openPlan(coach: Page): Promise<void> {
+  const plan = coach.locator('details.plan');
+  if (!(await plan.evaluate((details: HTMLDetailsElement) => details.open))) {
+    await plan.locator('summary').click();
+  }
+}
+
 async function openAthlete(coach: Page, name: string): Promise<void> {
   await coach.goto('/coach/athletes');
   await coach.getByRole('region', { name: 'Active athletes' }).getByRole('link', { name }).click();
@@ -171,6 +179,7 @@ test('milestone 2: the coached path', async ({ browser, request }) => {
 
   await test.step('an edit by hand survives version 2', async () => {
     await openAthlete(coach, athletes.autoFirst);
+    await openPlan(coach);
     const edited = plannedSession(coach, nextWeek);
     await edited.getByRole('button', { name: `Edit session of ${nextWeek}` }).click();
     const planned = edited.getByRole('group', { name: exercise });
@@ -190,10 +199,12 @@ test('milestone 2: the coached path', async ({ browser, request }) => {
 
     // R2: the athlete who was not edited moves to version 2; the edited session stays as edited.
     await openAthlete(coach, athletes.autoSecond);
-    await expect(plannedSession(coach, nextWeek)).toContainText('version 2');
+    await expect(coach.locator('.meta')).toContainText('version 2');
+    await openPlan(coach);
     await expect(plannedSession(coach, nextWeek)).toContainText('3 × 5, rest 120 s, 83 % of max');
 
     await openAthlete(coach, athletes.autoFirst);
+    await openPlan(coach);
     const kept = plannedSession(coach, nextWeek);
     await expect(kept).toContainText('Edited by hand');
     await expect(kept).toContainText('3 × 3, rest 120 s, 90 % of max');
@@ -226,9 +237,10 @@ test('milestone 2: the coached path', async ({ browser, request }) => {
 
   await test.step('the coach sees adherence', async () => {
     await openAthlete(coach, athletes.byHand);
-    const adherence = coach.getByRole('region', { name: 'Weekly adherence' });
-    await expect(adherence).toContainText('Sessions done: 1 of 1');
-    await expect(adherence).toContainText('Week 1: 1 of 1 done');
+    const adherence = coach.locator('app-athlete-adherence');
+    await expect(adherence).toContainText('1 of 1 sessions done so far');
+    await expect(adherence.locator('.cell[data-kind="done"]')).toHaveCount(1);
+    await expect(adherence.locator('.cell[data-kind="missed"]')).toHaveCount(0);
     await snap(coach);
   });
 

@@ -33,6 +33,11 @@ function startOfDay(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
+/** The three-letter weekday of a calendar day: "Thu". */
+export function formatWeekday(value: DateInput): string {
+  return WEEKDAYS[toDate(value).getDay()];
+}
+
 /**
  * The one way the app writes a day: "Thu 17 Dec" in the current year, "17 Dec 2025" in any other,
  * where the weekday no longer helps.
