@@ -17,7 +17,7 @@
 		<java.version>25</java.version>
 		<spring-modulith.version>2.2.0</spring-modulith.version>
 		<jacoco.version>0.8.16</jacoco.version>
-		<springdoc.version>3.3.0</springdoc.version>
+		<springdoc.version>3.3.1</springdoc.version>
 	</properties>
 	<dependencies>
 		<dependency>
