@@ -9,7 +9,7 @@ import { ProgramSummary } from '../programs/program-api';
 import { AdherenceReport } from './adherence-api';
 import { AthleteMaxes } from './athlete-log-api';
 import { AthletePage } from './athlete-page';
-import { AthleteSession, CoachPlan } from './athlete-plan-api';
+import { AthleteSession, CoachPlan, SessionInput } from './athlete-plan-api';
 import { Subscription } from './subscription-api';
 import { CoachSession, MarkedExercise } from './athlete-log-api';
 import { coachSession, exercise as coachExercise, shortSession } from './test-sessions';
@@ -51,6 +51,8 @@ const session = (
   week,
   session: 1,
   on,
+  title: null,
+  note: null,
   exercises: [
     {
       exerciseId: 'e1',
@@ -59,6 +61,7 @@ const session = (
       restSeconds: 180,
       loadType: 'PERCENT_OF_MAX',
       loadValue: 80,
+      note: null,
     },
   ],
   logged: false,
@@ -489,6 +492,8 @@ describe('AthletePage', () => {
       await save('2026-12-17', 'Edit next session');
       const put = http.expectOne({ method: 'PUT', url: '/api/v1/athletes/a2/plan/sessions/x4' });
       expect(put.request.body).toEqual({
+        title: null,
+        note: null,
         exercises: [
           {
             exerciseId: 'e1',
@@ -497,6 +502,7 @@ describe('AthletePage', () => {
             restSeconds: 180,
             loadType: 'PERCENT_OF_MAX',
             loadValue: 80,
+            note: null,
           },
         ],
       });
@@ -511,6 +517,48 @@ describe('AthletePage', () => {
 
       expect(page.querySelector('app-session-form')).toBeNull();
       expect(text(section('Coming up').querySelector('.what'))).toContain('Edited by hand');
+    });
+
+    it('changes the title and notes of one session for this athlete', async () => {
+      const noted = session('x4', '2026-12-17', 2, {
+        title: 'Heavy lower',
+        note: 'Long warm-up today.',
+      });
+      noted.exercises[0].note = 'Keep the bar close.';
+      await open({
+        plan: { ...PLAN, sessions: PLAN.sessions.map((s) => (s.id === 'x4' ? noted : s)) },
+      });
+      button('Edit next session').click();
+      await settle();
+      const form = page.querySelector('app-session-form')!;
+      const title = form.querySelector<HTMLInputElement>('.session-notes input')!;
+      const [note, cue] = Array.from(form.querySelectorAll<HTMLTextAreaElement>('textarea'));
+      expect([title.value, note.value, cue.value]).toEqual([
+        'Heavy lower',
+        'Long warm-up today.',
+        'Keep the bar close.',
+      ]);
+      expect(title.maxLength).toBe(80);
+      expect(note.maxLength).toBe(1000);
+      expect(cue.maxLength).toBe(500);
+
+      title.value = 'Heavy lower, knee';
+      title.dispatchEvent(new Event('input'));
+      cue.value = 'Box squat instead.\nSit back to the box.';
+      cue.dispatchEvent(new Event('input'));
+      button('Save session').click();
+      await settle();
+
+      const put = http.expectOne({ method: 'PUT', url: '/api/v1/athletes/a2/plan/sessions/x4' });
+      const body = put.request.body as SessionInput;
+      expect(body.title).toBe('Heavy lower, knee');
+      expect(body.note).toBe('Long warm-up today.');
+      expect(body.exercises[0].note).toBe('Box squat instead.\nSit back to the box.');
+      put.flush({ ...noted, editedByHand: true });
+      await settle();
+      answerPlan(PLAN);
+      answerSessions();
+      await settle();
     });
 
     it('edits a session from the full plan, in the plan', async () => {

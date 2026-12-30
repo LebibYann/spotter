@@ -92,3 +92,19 @@
 .failure {
   color: var(--mat-sys-error);
 }
+
+.session-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  padding-top: 0.5rem;
+
+  .title {
+    flex: 1 1 16rem;
+    max-width: 24rem;
+  }
+}
+
+.text {
+  flex: 1 1 100%;
+}

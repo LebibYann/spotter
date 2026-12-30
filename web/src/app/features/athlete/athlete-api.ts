@@ -28,6 +28,8 @@ export interface SessionExercise {
   restSeconds: number;
   loadType: LoadType;
   loadValue: number;
+  /** The coach's note on the exercise, or null. */
+  note: string | null;
   target: Target;
 }
 
@@ -58,6 +60,9 @@ export interface AthleteSession {
   editedByHand: boolean;
   /** The version a publication moved this upcoming session to, or null (D38). */
   movedToVersion: number | null;
+  /** The coach's title and note for the session, or null. */
+  title: string | null;
+  note: string | null;
   exercises: SessionExercise[];
   log: SessionLog | null;
 }

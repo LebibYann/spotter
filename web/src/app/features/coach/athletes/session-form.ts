@@ -16,6 +16,7 @@ import {
   LOAD_TYPE_LABELS,
   LOAD_TYPES,
   LoadType,
+  NOTE_LIMITS,
   PlannedExerciseInput,
 } from '../programs/program-api';
 import { AthletePlanApi, AthleteSession } from './athlete-plan-api';
@@ -27,10 +28,12 @@ const NEW_EXERCISE: Omit<PlannedExerciseInput, 'exerciseId'> = {
   restSeconds: 120,
   loadType: 'KG',
   loadValue: null,
+  note: null,
 };
 
 /**
- * Edits the exercises of one upcoming session of one athlete's plan, for that athlete only (D31).
+ * Edits the title, note and exercises of one upcoming session of one athlete's plan, for that
+ * athlete only (D31).
  * The same fields and limits as a session of a program draft, which the API checks.
  */
 @Component({
@@ -59,15 +62,19 @@ export class SessionForm implements OnInit {
 
   protected readonly loadTypes = LOAD_TYPES;
   protected readonly loadTypeLabels = LOAD_TYPE_LABELS;
+  protected readonly limits = NOTE_LIMITS;
   protected readonly saving = signal(false);
   protected readonly problems = signal<string[]>([]);
   private readonly names = computed(() => new Map(this.library().map((e) => [e.id, e.name])));
 
   protected readonly form = this.fb.group({
+    title: this.fb.control<string | null>(null),
+    note: this.fb.control<string | null>(null),
     exercises: this.fb.array<ReturnType<typeof exerciseGroup>>([]),
   });
 
   ngOnInit(): void {
+    this.form.patchValue({ title: this.session().title, note: this.session().note });
     for (const exercise of this.session().exercises) {
       this.exercises.push(exerciseGroup(this.fb, exercise));
     }
@@ -143,5 +150,6 @@ function exerciseGroup(fb: NonNullableFormBuilder, exercise: PlannedExerciseInpu
     restSeconds: fb.control<number | null>(exercise.restSeconds),
     loadType: fb.control<LoadType>(exercise.loadType ?? 'KG'),
     loadValue: fb.control<number | null>(exercise.loadValue),
+    note: fb.control<string | null>(exercise.note),
   });
 }

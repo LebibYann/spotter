@@ -90,3 +90,23 @@
 .failure {
   color: var(--mat-sys-error);
 }
+
+// The coach's text keeps its line breaks and is never read as HTML: Angular interpolates it as text.
+.coach-note {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--mat-sys-primary);
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--mat-sys-surface-container-low);
+
+  p {
+    margin: 0;
+    white-space: pre-line;
+  }
+}
+
+.cue {
+  margin: 0.25rem 0 0;
+  white-space: pre-line;
+  font: var(--mat-sys-body-medium);
+}

@@ -25,6 +25,7 @@ export function exercise(overrides: Partial<MarkedExercise> = {}): MarkedExercis
     restSeconds: 180,
     loadType: 'PERCENT_OF_MAX',
     loadValue: 75,
+    note: null,
     target: { kind: 'KG', value: 112.5 },
     done: null,
     marks: [],
@@ -47,6 +48,8 @@ export function coachSession(
     on,
     editedByHand: false,
     movedToVersion: null,
+    title: null,
+    note: null,
     exercises,
     log: logged
       ? {

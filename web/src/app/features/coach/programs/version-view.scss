@@ -37,3 +37,9 @@ h1 {
 .failure {
   color: var(--mat-sys-error);
 }
+
+.coach-note {
+  margin: 0.25rem 0;
+  white-space: pre-line;
+  color: var(--mat-sys-on-surface-variant);
+}
