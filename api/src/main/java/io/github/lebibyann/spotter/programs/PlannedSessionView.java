@@ -18,14 +18,19 @@ import java.util.UUID;
  * @param editedByHand whether the coach edited it for this athlete: new versions leave it as edited (D31)
  * @param movedToVersion the version a publication moved this upcoming session to since it was first
  *     copied, or null: the athlete sees that it changed (D38, R2). Null once logged or edited by hand.
+ * @param title the coach's title for the session, or null
+ * @param note the coach's note on the session, or null
  */
 public record PlannedSessionView(UUID id, UUID assignmentId, UUID programId, int version, int week, int session, LocalDate on,
 		List<PlannedExerciseView> exercises, boolean logged, boolean editedByHand,
-		Integer movedToVersion) {
+		Integer movedToVersion, String title, String note) {
 
-	/** A load in {@link LoadType#PERCENT_OF_MAX} becomes kilograms through {@link TargetLoad} (R3). */
+	/**
+	 * A load in {@link LoadType#PERCENT_OF_MAX} becomes kilograms through {@link TargetLoad} (R3).
+	 * {@code note} is the coach's note on the exercise, or null.
+	 */
 	public record PlannedExerciseView(UUID exerciseId, int sets, int reps, int restSeconds, LoadType loadType,
-			BigDecimal loadValue) {
+			BigDecimal loadValue, String note) {
 	}
 
 }

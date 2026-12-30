@@ -220,9 +220,11 @@ class SessionLogService implements ShortSets {
 	/**
 	 * A planned session as the athlete and their coach see it: each load computed from the current max
 	 * (R3), or, once logged, the target stored with the log, with what was done and how it fell short (R9).
+	 * {@code title} and {@code note} are the coach's, or null.
 	 */
 	record AthleteSession(UUID id, UUID programId, int version, int week, int session, LocalDate on,
-			boolean editedByHand, Integer movedToVersion, List<SessionExercise> exercises, LogView log) {
+			boolean editedByHand, Integer movedToVersion, String title, String note, List<SessionExercise> exercises,
+			LogView log) {
 
 		static AthleteSession of(PlannedSessionView planned, Map<UUID, ExerciseView> library,
 				Function<UUID, Optional<BigDecimal>> maxOf, Optional<LoggedSession> log) {
@@ -241,7 +243,8 @@ class SessionLogService implements ShortSets {
 				exercises.add(SessionExercise.of(exercise, library.get(exerciseId), target, done));
 			}
 			return new AthleteSession(planned.id(), planned.programId(), planned.version(), planned.week(),
-					planned.session(), planned.on(), planned.editedByHand(), planned.movedToVersion(), List.copyOf(exercises),
+					planned.session(), planned.on(), planned.editedByHand(), planned.movedToVersion(), planned.title(),
+					planned.note(), List.copyOf(exercises),
 					log.map(LogView::of).orElse(null));
 		}
 
@@ -265,10 +268,11 @@ class SessionLogService implements ShortSets {
 
 	/**
 	 * {@code name} and {@code type} are null once the coach has deleted the exercise. {@code done} is null
-	 * until the session is logged; {@code marks} is then every way the exercise fell short (R9).
+	 * until the session is logged; {@code marks} is then every way the exercise fell short (R9). {@code note}
+	 * is the coach's, or null.
 	 */
 	record SessionExercise(UUID exerciseId, String name, ExerciseType type, int sets, int reps, int restSeconds,
-			LoadType loadType, BigDecimal loadValue, Target target, List<DoneSet> done, List<Mark> marks) {
+			LoadType loadType, BigDecimal loadValue, String note, Target target, List<DoneSet> done, List<Mark> marks) {
 
 		static SessionExercise of(PlannedExerciseView planned, ExerciseView exercise, Target target,
 				Optional<List<LoggedSet>> logged) {
@@ -279,7 +283,7 @@ class SessionLogService implements ShortSets {
 				.orElse(List.<Mark>of());
 			return new SessionExercise(planned.exerciseId(), found.map(ExerciseView::name).orElse(null),
 					found.map(ExerciseView::type).orElse(null), planned.sets(), planned.reps(), planned.restSeconds(),
-					planned.loadType(), planned.loadValue(), target, done.orElse(null), marks);
+					planned.loadType(), planned.loadValue(), planned.note(), target, done.orElse(null), marks);
 		}
 
 	}

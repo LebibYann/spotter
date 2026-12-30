@@ -139,10 +139,10 @@ class AthletePlanSession {
 	PlannedSessionView view() {
 		var exercises = content.exercises().stream()
 			.map(e -> new PlannedExerciseView(e.exerciseId(), e.sets(), e.reps(), e.restSeconds(), e.loadType(),
-				e.loadValue()))
+				e.loadValue(), e.note()))
 			.toList();
 		return new PlannedSessionView(id, assignmentId, programId, version, week, session, plannedOn, exercises, loggedAt != null,
-			editedAt != null, moved && loggedAt == null && editedAt == null ? version : null);
+			editedAt != null, moved && loggedAt == null && editedAt == null ? version : null, content.title(), content.note());
 	}
 
 }

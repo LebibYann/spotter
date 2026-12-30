@@ -27,10 +27,10 @@ class AthleteSessionTests {
 	@Test
 	void anExercisePlannedTwiceTakesItsPlannedSetsInOrderAndItsLastOccurrenceTakesTheRest() {
 		// A top set at 100 kg, then back-offs at 80 kg.
-		var top = new PlannedExerciseView(SQUAT, 1, 3, 180, LoadType.KG, new BigDecimal("100"));
-		var backOff = new PlannedExerciseView(SQUAT, 2, 5, 120, LoadType.KG, new BigDecimal("80"));
+		var top = new PlannedExerciseView(SQUAT, 1, 3, 180, LoadType.KG, new BigDecimal("100"), null);
+		var backOff = new PlannedExerciseView(SQUAT, 2, 5, 120, LoadType.KG, new BigDecimal("80"), null);
 		var planned = new PlannedSessionView(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 1, 1, 1,
-				LocalDate.of(2027, 1, 4), List.of(top, backOff), true, false, null);
+				LocalDate.of(2027, 1, 4), List.of(top, backOff), true, false, null, null, null);
 		var sets = List.of(set("100", 3), set("80", 5), set("75", 5), set("80", 4));
 		var log = new LoggedSession(UUID.randomUUID(), planned, sets,
 				List.of(target("100"), target("80")), Instant.parse("2027-01-04T18:00:00Z"));
