@@ -168,6 +168,15 @@ The cost: moving an exercise to another session is a remove, then an add. Drag a
 - **Marks.** `tracking` reads which logs carry an R9 mark from `journal` through its public `ShortSets`, which uses the same computation as the sessions view. It is a read through a public API (boundary 2), and `tracking` already depended on `journal` for its events.
 - **Rejected.** The status on `journal`'s sessions view: `journal` would need R5 from `tracking`, which already depends on `journal`, so the modules would form a cycle. A short flag carried by `SessionLogged` and `SessionCorrected`: it needs a migration, and existing logs would need R9 recomputed in SQL.
 
+## Coach notes
+
+**D48. A planned session has an optional title (80 characters) and note (1,000), and a planned exercise an optional note (500).** A program carries the coach's cues, intent and substitutions, not only numbers (#77). The fields live in the plan content, so they are frozen with the version (D6), copied into each athlete's plan, changed for one athlete by a hand edit, and kept by a new version like the rest of the edit (D31, R2).
+
+- **Limits.** A title names a session in a heading ("Heavy lower"), so 80 fits one line at 390 px. 1,000 characters is a few paragraphs of intent and warm-up; 500 is a few cues for one exercise. Longer text answers 400, and the editor stops typing at the limit and shows a count. A blank title or note is stored as none.
+- **Storage.** The plan is stored whole as JSON (`program.draft`, `program_version.content`, `athlete_plan_session.content`), so no migration is needed: content saved before the fields existed has none, and reads as a session with no title or note.
+- **Display.** The athlete reads the session's title as the page heading, its note above the exercises, and each exercise's note under its name. Notes are shown as text with their line breaks, never as HTML. The coach's version view shows them read-only.
+- **Rejected.** A separate notes table: the notes would need their own copy and version rules, which the plan content already has. Markdown: it would need a sanitising renderer, which is a new dependency.
+
 ## Decided by trial at the milestone
 
 **T1. Authentication.** Settled by D24: the API issues its own JWTs.

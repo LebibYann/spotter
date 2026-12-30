@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { PlannedExercise, PlannedExerciseInput } from '../programs/program-api';
+import { PlannedExercise, PlannedSessionInput } from '../programs/program-api';
 
 /**
  * One session of an athlete's plan. `logged` sessions keep what was planned (R2); `editedByHand`
@@ -17,6 +17,9 @@ export interface AthleteSession {
   session: number;
   /** The planned date, as `yyyy-mm-dd`. */
   on: string;
+  /** The coach's title and note, or null. */
+  title: string | null;
+  note: string | null;
   exercises: PlannedExercise[];
   logged: boolean;
   editedByHand: boolean;
@@ -36,9 +39,7 @@ export interface Assignment {
   startOn: string;
 }
 
-export interface SessionInput {
-  exercises: PlannedExerciseInput[];
-}
+export type SessionInput = PlannedSessionInput;
 
 @Injectable({ providedIn: 'root' })
 export class AthletePlanApi {

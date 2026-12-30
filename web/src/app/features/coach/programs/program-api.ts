@@ -12,6 +12,10 @@ export const LOAD_TYPE_LABELS: Record<LoadType, string> = {
   RPE: 'RPE',
 };
 
+/** The longest title and notes the API takes, in characters. */
+export const NOTE_LIMITS = { title: 80, sessionNote: 1000, exerciseNote: 500 } as const;
+
+/** `note` is the coach's text for the athlete, or null. */
 export interface PlannedExercise {
   exerciseId: string;
   sets: number;
@@ -19,9 +23,13 @@ export interface PlannedExercise {
   restSeconds: number;
   loadType: LoadType;
   loadValue: number;
+  note: string | null;
 }
 
+/** `title` and `note` are the coach's, or null: content saved before they existed has neither. */
 export interface PlannedSession {
+  title: string | null;
+  note: string | null;
   exercises: PlannedExercise[];
 }
 
@@ -38,9 +46,14 @@ export interface Draft {
 /** What the editor sends: a field the coach left empty is null, and the API says which one is invalid. */
 export type PlannedExerciseInput = { [K in keyof PlannedExercise]: PlannedExercise[K] | null };
 
+/** A session as the editors send it. */
+export type PlannedSessionInput = Omit<PlannedSession, 'exercises'> & {
+  exercises: PlannedExerciseInput[];
+};
+
 export interface DraftInput {
   revision: number;
-  weeks: { sessions: { exercises: PlannedExerciseInput[] }[] }[];
+  weeks: { sessions: PlannedSessionInput[] }[];
 }
 
 export type ProgramStatus = 'DRAFT' | 'PUBLISHED';

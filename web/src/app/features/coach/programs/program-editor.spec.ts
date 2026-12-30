@@ -5,7 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { Exercise } from '../exercises/exercise-api';
 import { ProgramEditor } from './program-editor';
-import { PlannedExercise, ProgramDetail } from './program-api';
+import { PlannedExercise, PlannedSession, ProgramDetail } from './program-api';
 
 const SQUAT: Exercise = { id: 'e1', name: 'Back Squat', type: 'WEIGHTED', shared: true };
 const BENCH: Exercise = { id: 'e2', name: 'Bench Press', type: 'WEIGHTED', shared: true };
@@ -18,6 +18,7 @@ const planned = (exerciseId: string, loadValue = 100): PlannedExercise => ({
   restSeconds: 180,
   loadType: 'KG',
   loadValue,
+  note: null,
 });
 
 const PROGRAM: ProgramDetail = {
@@ -26,7 +27,7 @@ const PROGRAM: ProgramDetail = {
   status: 'DRAFT',
   draft: {
     revision: 3,
-    weeks: [{ sessions: [{ exercises: [planned('e1'), planned('e2', 80)] }] }],
+    weeks: [{ sessions: [{ title: null, note: null, exercises: [planned('e1'), planned('e2', 80)] }] }],
   },
   versions: [],
 };
@@ -115,7 +116,7 @@ describe('ProgramEditor', () => {
       put,
       body: put.request.body as {
         revision: number;
-        weeks: { sessions: { exercises: PlannedExercise[] }[] }[];
+        weeks: { sessions: PlannedSession[] }[];
       },
     };
   };
@@ -149,10 +150,20 @@ describe('ProgramEditor', () => {
     expect(body).toEqual({
       revision: 3,
       weeks: [
-        { sessions: [{ exercises: [planned('e2', 80), { ...planned('e1'), sets: 4 }] }] },
         {
           sessions: [
             {
+              title: null,
+              note: null,
+              exercises: [planned('e2', 80), { ...planned('e1'), sets: 4 }],
+            },
+          ],
+        },
+        {
+          sessions: [
+            {
+              title: null,
+              note: null,
               exercises: [
                 {
                   exerciseId: 'e3',
@@ -161,6 +172,7 @@ describe('ProgramEditor', () => {
                   restSeconds: 120,
                   loadType: 'KG',
                   loadValue: 60,
+                  note: null,
                 },
               ],
             },
@@ -177,6 +189,88 @@ describe('ProgramEditor', () => {
     await click('Remove Back Squat');
     await click('Save draft');
     expect(savedBody().body.revision).toBe(4);
+  });
+
+  it('edits a session’s title and note and an exercise’s note, as text', async () => {
+    await open({
+      ...PROGRAM,
+      draft: {
+        revision: 3,
+        weeks: [
+          {
+            sessions: [
+              {
+                title: 'Heavy lower',
+                note: '<b>Long</b> warm-up today.',
+                exercises: [{ ...planned('e1'), note: 'Keep the bar close.' }],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const session = sessionOf(1, 1)!;
+    const title = session.querySelector<HTMLInputElement>('.session-notes input')!;
+    const [note, cue] = Array.from(session.querySelectorAll<HTMLTextAreaElement>('textarea'));
+    expect([title.value, note.value, cue.value]).toEqual([
+      'Heavy lower',
+      '<b>Long</b> warm-up today.',
+      'Keep the bar close.',
+    ]);
+    expect(session.querySelector('b')).toBeNull();
+    expect([title.maxLength, note.maxLength, cue.maxLength]).toEqual([80, 1000, 500]);
+    expect(session.textContent).toContain('11 / 80');
+
+    await type(title, 'Heavy lower, knee');
+    note.value = '';
+    note.dispatchEvent(new Event('input'));
+    cue.value = 'Box squat instead.';
+    cue.dispatchEvent(new Event('input'));
+    await settle();
+    await click('Save draft');
+
+    const saved = savedBody().body.weeks[0].sessions[0];
+    expect(saved.title).toBe('Heavy lower, knee');
+    expect(saved.note).toBe('');
+    expect(saved.exercises[0].note).toBe('Box squat instead.');
+  });
+
+  it('starts a new session and exercise with no title or note', async () => {
+    await open();
+
+    await click('Add week');
+    await click('Add session to week 2');
+    await pick(2, 1, 'Barbell Row');
+    await click('Add exercise to week 2, session 1');
+    await click('Save draft');
+
+    const saved = savedBody().body.weeks[1].sessions[0];
+    expect([saved.title, saved.note, saved.exercises[0].note]).toEqual([null, null, null]);
+  });
+
+  it('marks a note the API finds too long', async () => {
+    await open();
+
+    await click('Save draft');
+    savedBody().put.flush(
+      {
+        status: 400,
+        errors: [
+          { field: 'weeks[0].sessions[0].note', message: 'size must be between 0 and 1000' },
+          {
+            field: 'weeks[0].sessions[0].exercises[0].note',
+            message: 'size must be between 0 and 500',
+          },
+        ],
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await settle();
+
+    const errors = Array.from(sessionOf(1, 1)!.querySelectorAll('mat-error')).map((e) =>
+      e.textContent?.trim(),
+    );
+    expect(errors).toEqual(['size must be between 0 and 1000', 'size must be between 0 and 500']);
   });
 
   it('removes a session and a week', async () => {

@@ -14,11 +14,12 @@ One word per thing, the same in code, interface copy and commits.
 | Review | `Review` | A coach's one-off look at a period of an athlete's log, with feedback and suggested changes. |
 | Suggested change | `SuggestedChange` | A change a reviewing coach proposes to one upcoming session; the athlete accepts or rejects it. |
 | Exercise | `Exercise` | Shared or coach-specific. Type: weighted, bodyweight or timed. |
+| Note | `note` | The coach's free text for the athlete on a planned session or exercise, shown as text (D48). |
 | Program | `Program` | Draft, published or archived. Belongs to a coach. |
 | Version | `ProgramVersion` | A program's frozen state at publication. Never changed. |
 | Cycle | `Cycle` | The set of weeks of a program. |
-| Planned session | `PlannedSession` | One session of one week of a version. |
-| Planned exercise | `PlannedExercise` | Sets, reps, rest, load type and value. |
+| Planned session | `PlannedSession` | One session of one week of a version, with an optional title and note from the coach (D48). |
+| Planned exercise | `PlannedExercise` | Sets, reps, rest, load type and value, and an optional note from the coach (D48). |
 | Assignment | `Assignment` | Copies a program version into an athlete's plan from a start date. |
 | Athlete plan | `AthletePlan` | An athlete's own copy of the planned sessions, which their coach can edit for them alone. |
 | Logged session | `LoggedSession` | What the athlete did, linked to a planned session of a specific version. |

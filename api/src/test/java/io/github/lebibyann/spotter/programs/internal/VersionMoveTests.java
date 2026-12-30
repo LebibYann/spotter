@@ -161,7 +161,7 @@ class VersionMoveTests {
 	}
 
 	private static PlannedSession session(int kg) {
-		return new PlannedSession(List.of(new PlannedExercise(SQUAT, 5, 5, 180, LoadType.KG, BigDecimal.valueOf(kg))));
+		return new PlannedSession(null, null, List.of(new PlannedExercise(SQUAT, 5, 5, 180, LoadType.KG, BigDecimal.valueOf(kg), null)));
 	}
 
 }

@@ -95,6 +95,41 @@
                 </button>
               </header>
 
+              <div class="session-notes">
+                <mat-form-field class="title">
+                  <mat-label>Title</mat-label>
+                  <input
+                    matInput
+                    placeholder="Heavy lower"
+                    [maxlength]="limits.title"
+                    [formControl]="session.controls.title"
+                  />
+                  <mat-hint align="end"
+                    >{{ session.controls.title.value?.length ?? 0 }} /
+                    {{ limits.title }}</mat-hint
+                  >
+                  @if (session.controls.title.errors?.['server']; as message) {
+                    <mat-error>{{ message }}</mat-error>
+                  }
+                </mat-form-field>
+                <mat-form-field class="text">
+                  <mat-label>Note for the athlete</mat-label>
+                  <textarea
+                    matInput
+                    rows="2"
+                    [maxlength]="limits.sessionNote"
+                    [formControl]="session.controls.note"
+                  ></textarea>
+                  <mat-hint align="end"
+                    >{{ session.controls.note.value?.length ?? 0 }} /
+                    {{ limits.sessionNote }}</mat-hint
+                  >
+                  @if (session.controls.note.errors?.['server']; as message) {
+                    <mat-error>{{ message }}</mat-error>
+                  }
+                </mat-form-field>
+              </div>
+
               @if (list.length === 0) {
                 <p class="empty">No exercise yet.</p>
               }
@@ -140,6 +175,16 @@
                     <mat-label>Load</mat-label>
                     <input matInput type="number" formControlName="loadValue" />
                     @if (planned.controls.loadValue.errors?.['server']; as message) {
+                      <mat-error>{{ message }}</mat-error>
+                    }
+                  </mat-form-field>
+                  <mat-form-field class="text">
+                    <mat-label>Note for the athlete</mat-label>
+                    <textarea matInput rows="2" formControlName="note" [maxlength]="limits.exerciseNote"></textarea>
+                    <mat-hint align="end"
+                      >{{ planned.controls.note.value?.length ?? 0 }} / {{ limits.exerciseNote }}</mat-hint
+                    >
+                    @if (planned.controls.note.errors?.['server']; as message) {
                       <mat-error>{{ message }}</mat-error>
                     }
                   </mat-form-field>

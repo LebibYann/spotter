@@ -125,6 +125,50 @@ describe('SessionPage', () => {
     expect(page.textContent).toContain('Plan: 3 × 5 · 80 kg');
   });
 
+  it('shows the coach’s title, session note and exercise notes as text, next to each exercise', async () => {
+    await open(
+      session({
+        title: 'Heavy lower',
+        note: 'Long warm-up today.\n<img src=x onerror=alert(1)>',
+        exercises: [
+          exercise({ note: 'Keep the bar close.' }),
+          exercise({ exerciseId: BENCH, name: 'Bench Press', note: null }),
+        ],
+      }),
+    );
+
+    expect(page.querySelector('h1')?.textContent?.trim()).toBe('Heavy lower');
+    expect(page.querySelector('.when')?.textContent).toContain('Week 2, session 1');
+    const note = page.querySelector('section[aria-label="Note from your coach"]')!;
+    expect(note.textContent?.trim()).toBe('Long warm-up today.\n<img src=x onerror=alert(1)>');
+    expect(page.querySelector('img')).toBeNull();
+    const squat = page.querySelector('section[aria-label="Back Squat"]')!;
+    expect(squat.querySelector('h2 + .cue')?.textContent).toBe('Keep the bar close.');
+    expect(page.querySelector('section[aria-label="Bench Press"] .cue')).toBeNull();
+  });
+
+  it('shows the notes of a locked session too', async () => {
+    await open(
+      session({
+        exercises: [exercise({ note: 'Keep the bar close.' })],
+        log: logOf({ correctableUntil: new Date(NOW.getTime() - 1000).toISOString() }),
+      }),
+    );
+
+    expect(page.textContent).toContain('Locked.');
+    expect(page.querySelector('section[aria-label="Back Squat"] .cue')?.textContent).toBe(
+      'Keep the bar close.',
+    );
+  });
+
+  it('keeps the week and session as the heading of a session with no title or note', async () => {
+    await open(session());
+
+    expect(page.querySelector('h1')?.textContent?.trim()).toBe('Week 2, session 1');
+    expect(page.querySelector('section[aria-label="Note from your coach"]')).toBeNull();
+    expect(page.querySelector('.cue')).toBeNull();
+  });
+
   it('says a new version moved the session', async () => {
     await open(session({ version: 3, movedToVersion: 3 }));
     expect(page.querySelector('.head')!.textContent).toContain('Updated to version 3');

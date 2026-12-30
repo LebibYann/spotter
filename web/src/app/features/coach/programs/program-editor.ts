@@ -20,8 +20,9 @@ import {
   LOAD_TYPE_LABELS,
   LOAD_TYPES,
   LoadType,
+  NOTE_LIMITS,
   PlannedExerciseInput,
-  PlannedSession,
+  PlannedSessionInput,
   ProgramApi,
   VersionSummary,
   Week,
@@ -34,6 +35,7 @@ const NEW_EXERCISE: Omit<PlannedExerciseInput, 'exerciseId'> = {
   restSeconds: 120,
   loadType: 'KG',
   loadValue: null,
+  note: null,
 };
 
 /**
@@ -61,6 +63,7 @@ export class ProgramEditor {
 
   protected readonly loadTypes = LOAD_TYPES;
   protected readonly loadTypeLabels = LOAD_TYPE_LABELS;
+  protected readonly limits = NOTE_LIMITS;
 
   protected readonly loading = signal<'loading' | 'failed' | 'ready'>('loading');
   protected readonly name = signal('');
@@ -120,7 +123,7 @@ export class ProgramEditor {
 
   protected addSession(w: number): void {
     this.change(this.sessions(w), (sessions) =>
-      sessions.push(sessionGroup(this.fb, { exercises: [] })),
+      sessions.push(sessionGroup(this.fb, { title: null, note: null, exercises: [] })),
     );
   }
 
@@ -230,8 +233,10 @@ function weekGroup(fb: NonNullableFormBuilder, week: Week) {
   });
 }
 
-function sessionGroup(fb: NonNullableFormBuilder, session: PlannedSession) {
+function sessionGroup(fb: NonNullableFormBuilder, session: PlannedSessionInput) {
   return fb.group({
+    title: fb.control<string | null>(session.title),
+    note: fb.control<string | null>(session.note),
     exercises: fb.array(session.exercises.map((exercise) => exerciseGroup(fb, exercise))),
   });
 }
@@ -244,6 +249,7 @@ function exerciseGroup(fb: NonNullableFormBuilder, exercise: PlannedExerciseInpu
     restSeconds: fb.control<number | null>(exercise.restSeconds),
     loadType: fb.control<LoadType>(exercise.loadType ?? 'KG'),
     loadValue: fb.control<number | null>(exercise.loadValue),
+    note: fb.control<string | null>(exercise.note),
   });
 }
 

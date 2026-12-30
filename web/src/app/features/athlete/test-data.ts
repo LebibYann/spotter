@@ -19,6 +19,7 @@ export function exercise(overrides: Partial<SessionExercise> = {}): SessionExerc
     restSeconds: 120,
     loadType: 'KG',
     loadValue: 80,
+    note: null,
     target: { kind: 'KG', value: 80 },
     ...overrides,
   };
@@ -34,6 +35,8 @@ export function session(overrides: Partial<AthleteSession> = {}): AthleteSession
     on: '2026-12-15',
     editedByHand: false,
     movedToVersion: null,
+    title: null,
+    note: null,
     exercises: [exercise()],
     log: null,
     ...overrides,

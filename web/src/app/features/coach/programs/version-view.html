@@ -11,13 +11,19 @@
     <section class="week" [attr.aria-label]="'Week ' + (w + 1)">
       <h2>Week {{ w + 1 }}</h2>
       @for (session of week.sessions; track $index; let s = $index) {
-        <h3>Session {{ s + 1 }}</h3>
+        <h3>Session {{ s + 1 }}{{ session.title ? ': ' + session.title : '' }}</h3>
+        @if (session.note) {
+          <p class="coach-note">{{ session.note }}</p>
+        }
         <ol class="exercises">
           @for (planned of session.exercises; track $index) {
             <li>
               <span class="name">{{ exerciseName(planned.exerciseId) }}</span>
               {{ planned.sets }} × {{ planned.reps }}, {{ planned.loadValue }}
               {{ loadTypeLabels[planned.loadType] }}, {{ planned.restSeconds }} s rest
+              @if (planned.note) {
+                <p class="coach-note">{{ planned.note }}</p>
+              }
             </li>
           } @empty {
             <li class="empty">No exercise.</li>

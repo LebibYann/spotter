@@ -13,6 +13,8 @@ const VERSION: Version = {
     {
       sessions: [
         {
+          title: 'Heavy lower',
+          note: 'Long warm-up today.',
           exercises: [
             {
               exerciseId: 'e1',
@@ -21,6 +23,7 @@ const VERSION: Version = {
               restSeconds: 180,
               loadType: 'PERCENT_OF_MAX',
               loadValue: 85,
+              note: 'Pause one second at the bottom.',
             },
             {
               exerciseId: 'e2',
@@ -29,6 +32,7 @@ const VERSION: Version = {
               restSeconds: 90,
               loadType: 'RPE',
               loadValue: 7.5,
+              note: null,
             },
           ],
         },
@@ -69,9 +73,11 @@ describe('VersionView', () => {
         li.textContent?.replace(/\s+/g, ' ').trim(),
       ),
     ).toEqual([
-      'Back Squat 5 × 3, 85 % of max, 180 s rest',
+      'Back Squat 5 × 3, 85 % of max, 180 s rest Pause one second at the bottom.',
       'Unknown exercise 3 × 8, 7.5 RPE, 90 s rest',
     ]);
+    expect(page.querySelector('h3')?.textContent).toBe('Session 1: Heavy lower');
+    expect(page.querySelector('.coach-note')?.textContent).toBe('Long warm-up today.');
     expect(page.querySelectorAll('input, button, select')).toHaveLength(0);
     http.verify();
     vi.useRealTimers();
